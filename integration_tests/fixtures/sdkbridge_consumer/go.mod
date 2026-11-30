@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/CaliLuke/loom v1.12.0
 	github.com/CaliLuke/loom-mcp/v2 v2.0.1
-	github.com/modelcontextprotocol/go-sdk v1.8.1-0.20261113120057-0fa5e8407aa3
+	github.com/modelcontextprotocol/go-sdk v1.9.0
 	github.com/sahilm/fuzzy v0.1.3
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/metric v1.47.0

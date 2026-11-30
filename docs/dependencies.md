@@ -12,6 +12,7 @@ Dependency baseline for the 2026-11-15 refresh:
 | Go | 1.27.4 |
 | Selvedge | v0.8.1 (verified 2026-11-08) |
 | Loom | v1.12.0 |
+| MCP Go SDK | v1.9.0 (verified 2026-11-30) |
 | MongoDB server / Go driver | 9.0.8-resolute / v2.10.0 |
 | Redis server / Go client | 8.10.3 / CaliLuke/go-redis v9.23.1-0.20261105165422-21c4e561f514 (client verified 2026-11-08) |
 | OpenAI Go SDK | v3.99.0 |
@@ -38,16 +39,22 @@ set those fields explicitly (for example with `proto.String`). Tool union codecs
 use Loom's shared union generator and JSON branch analysis. Loom-MCP supplies
 transport-local types and validators to that shared implementation.
 
+The MCP Go SDK uses the tagged v1.9.0 release, which contains the
+request-summary API required by the SDK bridge. It replaces the former
+pseudo-version pin of upstream commit `0fa5e8407aa3`. Since that commit, v1.9.0
+adds `ServerSession.NotifyResourceUpdated`, caps client caches, ignores session
+IDs on `server/discover` responses, and removes the seven `MCPGODEBUG` opt-outs
+added in 1.7.0 (the 1.8.0 opt-outs now expire in 1.10.0); loom-mcp sets none of
+them. See the
+[v1.9.0 release](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0).
+Keep the root, fixtures, quickstart and workspace override aligned with
+`make update-mcp-go-sdk`. The runtime callers expose elicitation callbacks and
+stdio frame limits; generated servers support sequential elicitation with legacy
+clients. Requests before initialization report JSON-RPC Invalid Request
+(`-32600`).
+
 Explicit exceptions:
 
-- The MCP Go SDK pins `v1.8.1-0.20261113120057-0fa5e8407aa3`, verified on
-  2026-11-15 against upstream commit `0fa5e8407aa3`. Stable v1.8.0 still predates
-  the request-summary API required by the SDK bridge. This pin includes the
-  subsequent upstream fixes. Keep the root, fixtures, quickstart and workspace
-  override aligned with `make update-mcp-go-sdk`.
-  The runtime callers expose elicitation callbacks and stdio frame limits;
-  generated servers support sequential elicitation with legacy clients. Requests
-  before initialization now report JSON-RPC Invalid Request (`-32600`).
 - SSE support now uses upstream `github.com/tmaxmax/go-sse v0.12.0`, as
   selected by Loom; the former fork dependency is removed.
 - Some indirect modules, including Google's generated API definitions and
