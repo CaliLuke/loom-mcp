@@ -73,8 +73,12 @@ func TestGeneratedServerSDKInitializeAndListCatalog(t *testing.T) {
 
 	resourceTemplates, err := session.ListResourceTemplates(ctx, &mcp.ListResourceTemplatesParams{})
 	require.NoError(t, err)
-	require.Len(t, resourceTemplates.ResourceTemplates, 1)
-	assert.Equal(t, "conversation_history", resourceTemplates.ResourceTemplates[0].Name)
+	templateNames := make([]string, 0, len(resourceTemplates.ResourceTemplates))
+	for _, template := range resourceTemplates.ResourceTemplates {
+		templateNames = append(templateNames, template.Name)
+	}
+	assert.ElementsMatch(t, []string{"conversation_history", "skill-files"}, templateNames,
+		"SkillDirectory serves skill files through the skill:// resource template")
 
 	prompts, err := session.ListPrompts(ctx, &mcp.ListPromptsParams{})
 	require.NoError(t, err)

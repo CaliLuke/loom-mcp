@@ -49,19 +49,17 @@ func TestGeneratedSDKServerExposesSEP973Metadata(t *testing.T) {
 	skillResource := findResourceByURI(t, resources.Resources, "skill://code-review/SKILL.md")
 	assert.Equal(t, "code-review", skillResource.Name)
 	assert.Equal(t, "Review code changes for correctness and maintainability.", skillResource.Description)
-	assert.Equal(t, "code-review", nestedSDKMetaString(t, skillResource.Meta, "skill", "id"))
+	assert.Equal(t, "text/markdown", skillResource.MIMEType)
 
 	skillContent, err := session.ReadResource(ctx, &sdkmcp.ReadResourceParams{URI: "skill://code-review/SKILL.md"})
 	require.NoError(t, err)
 	require.Len(t, skillContent.Contents, 1)
 	require.Contains(t, skillContent.Contents[0].Text, "# Code Review")
-	assert.Equal(t, "code-review", nestedSDKMetaString(t, skillContent.Contents[0].Meta, "skill", "id"))
 
-	manifestContent, err := session.ReadResource(ctx, &sdkmcp.ReadResourceParams{URI: "skill://code-review/_manifest"})
+	referenceContent, err := session.ReadResource(ctx, &sdkmcp.ReadResourceParams{URI: "skill://code-review/reference.md"})
 	require.NoError(t, err)
-	require.Len(t, manifestContent.Contents, 1)
-	require.Contains(t, manifestContent.Contents[0].Text, `"path":"SKILL.md"`)
-	require.Contains(t, manifestContent.Contents[0].Text, `"path":"reference.md"`)
+	require.Len(t, referenceContent.Contents, 1)
+	assert.Equal(t, "skill://code-review/reference.md", referenceContent.Contents[0].URI)
 
 	prompts, err := session.ListPrompts(ctx, nil)
 	require.NoError(t, err)
@@ -111,19 +109,6 @@ func findPromptByName(t *testing.T, prompts []*sdkmcp.Prompt, name string) *sdkm
 	}
 	t.Fatalf("prompt %q not found", name)
 	return nil
-}
-
-func nestedSDKMetaString(t *testing.T, meta sdkmcp.Meta, keys ...string) string {
-	t.Helper()
-	var current any = map[string]any(meta)
-	for _, key := range keys {
-		m, ok := current.(map[string]any)
-		require.True(t, ok, "expected nested meta map at %q", key)
-		current = m[key]
-	}
-	value, ok := current.(string)
-	require.True(t, ok)
-	return value
 }
 
 func nestedMap(t *testing.T, m map[string]any, key string) map[string]any {

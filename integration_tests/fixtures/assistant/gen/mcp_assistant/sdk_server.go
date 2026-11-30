@@ -20,7 +20,6 @@ import (
 	assistant "example.com/assistant/gen/assistant"
 	projected "example.com/assistant/gen/assistant/toolsets/projected"
 	sdkbridge "github.com/CaliLuke/loom-mcp/v2/runtime/mcp/sdkbridge"
-	mcpskills "github.com/CaliLuke/loom-mcp/v2/runtime/mcp/skills"
 	loomhttp "github.com/CaliLuke/loom/http"
 	"github.com/CaliLuke/loom/observability/transport"
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -98,6 +97,12 @@ func NewSDKServer(service assistant.Service, opts *SDKServerOptions) (*SDKServer
 			return sdkResourceBindings(adapter)
 		},
 		Sessions: adapter.sessions,
+		Skills: &sdkbridge.SkillsConfig{
+			Handler: adapter.sdkResourceHandler(),
+			Log:     adapter.log,
+			Policy:  adapter.resourcePolicy,
+			Sources: skillSources(),
+		},
 		Tools: func() ([]sdkbridge.ToolBinding, error) {
 			return sdkToolBindings(adapter)
 		},
@@ -369,26 +374,6 @@ func sdkResourceBindings(adapter *MCPAdapter) ([]sdkbridge.ResourceBinding, erro
 			URI:         "figma://design-system/mobile-checkout",
 		},
 	})
-	skillResources, err := mcpskills.List(context.Background(), skillSources())
-	if err != nil {
-		return nil, err
-	}
-	for _, resource := range skillResources {
-		meta, err := sdkMeta(mcpskills.MetadataMeta(resource.Metadata))
-		if err != nil {
-			return nil, err
-		}
-		bindings = append(bindings, sdkbridge.ResourceBinding{
-			Handler: handler,
-			Resource: &mcpsdk.Resource{
-				Description: resource.Description,
-				MIMEType:    resource.MimeType,
-				Meta:        meta,
-				Name:        resource.Name,
-				URI:         resource.URI,
-			},
-		})
-	}
 	return bindings, nil
 }
 func sdkPromptBindings(adapter *MCPAdapter) ([]sdkbridge.PromptBinding, error) {

@@ -201,7 +201,7 @@
 //   - [Resource] marks a method as an MCP resource
 //   - [WatchableResource] marks a method as a subscribable MCP resource
 //   - [ResourceIcons] attaches icon metadata to an MCP resource
-//   - [SkillDirectory] exposes local agent skill roots as MCP resources
+//   - [SkillDirectory] serves local agent skill roots through the MCP Skills extension
 //   - [StaticPrompt] defines a static MCP prompt template
 //   - [PromptIcons] attaches icon metadata to a static MCP prompt
 //   - [RuntimePrompt] generates a runtime prompt spec from a static MCP prompt

@@ -80,7 +80,7 @@ type (
 		// by this server.
 		Resources []*ResourceExpr
 		// SkillDirectories are filesystem roots scanned for agent skills
-		// and exposed as skill:// MCP resources.
+		// and served through the MCP Skills extension.
 		SkillDirectories []*SkillDirectoryExpr
 		// Prompts is the collection of static prompt expressions
 		// exposed by this server.
@@ -175,8 +175,8 @@ type (
 	}
 
 	// SkillDirectoryExpr declares a filesystem root containing skill
-	// directories. Each child directory with a SKILL.md file is exposed as
-	// skill:// resources.
+	// directories. Each child directory with a SKILL.md file is served
+	// through the MCP Skills extension as skill:// resources.
 	SkillDirectoryExpr struct {
 		eval.Expression
 

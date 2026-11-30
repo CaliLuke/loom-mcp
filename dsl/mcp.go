@@ -533,11 +533,14 @@ func WatchableResource(name, uri, mimeType string, opts ...func(*exprmcp.Resourc
 	mcp.Resources = append(mcp.Resources, resource)
 }
 
-// SkillDirectory exposes agent skill directories as MCP skill:// resources.
+// SkillDirectory serves agent skill directories through the MCP Skills
+// extension (io.modelcontextprotocol/skills).
 //
 // The root directory is scanned at runtime. Each child directory containing a
-// SKILL.md file becomes a skill with resources for SKILL.md, _manifest, and any
-// supporting files named by the manifest.
+// SKILL.md file in the Agent Skills format is a skill named after the
+// directory. Generated servers list it with skills/list and skills/get, list its
+// directories with resources/directory/read, and serve each file as
+// skill://<name>/<path> through resources/read.
 func SkillDirectory(root string) func(*exprmcp.MCPExpr) {
 	dir := &exprmcp.SkillDirectoryExpr{Root: strings.TrimSpace(root)}
 	var mcp *exprmcp.MCPExpr

@@ -216,28 +216,58 @@ can land without weakening the generated adapter contract.
 
 `OriginProtection` is separate and bridge-owned. It validates every HTTP method, not only SDK POST requests.
 
-## Design-Declared Skill Resources
+## Design-Declared Skills
 
-Services that declare `SkillDirectory(root)` expose local agent skills through
-the generated SDK server resource surface. The server scans the configured root
-at startup, lists each child directory with a `SKILL.md` file as
-`skill://<skill>/SKILL.md`, and also publishes `skill://<skill>/_manifest`.
-`resources/read` can read `SKILL.md`, `_manifest`, and supporting files that
-stay inside the skill directory.
+Services that declare `SkillDirectory(root)` implement the
+[MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview)
+(`io.modelcontextprotocol/skills`, SEP-2640). `runtime/mcp/sdkbridge` owns the
+wire contract; the generated server passes its skill roots, resource policy, and
+resource handler in `sdkbridge.Config.Skills`.
 
-A service may expose only `SkillDirectory` resources and no method-backed
-resources. Code generation still emits the complete resources capability,
-service methods, adapter implementation, and SDK conversions for that shape.
+Each child directory of the root with a `SKILL.md` file is a skill. The file
+must use the [Agent Skills format](https://agentskills.io/specification), and
+its `name` must equal the directory name (see
+[Skill-Backed Toolsets](dsl.md#skill-backed-toolsets)). A non-conforming skill,
+a duplicate name, or a skill with more than 512 files or 16 MiB (16,777,216
+bytes) is a discovery error. Discovery checks the limits from file sizes before
+it reads any file. `NewSDKServer` returns the error; if a skill becomes invalid
+while the server runs, skill requests fail with JSON-RPC Internal error
+(`-32603`) and the cause is logged through the adapter logger.
 
-`SKILL.md` may include structured YAML frontmatter (`id`, `name`,
-`description`, `allowed_tools`, `preload`, and `reload`). Missing frontmatter is
-compatible with older skills: the directory name becomes the ID and the first
-heading or text line becomes the description. Duplicate IDs and invalid
-metadata fail resource discovery.
+| Surface | Behavior |
+| --- | --- |
+| Capabilities | `initialize` and `server/discover` declare `capabilities.extensions["io.modelcontextprotocol/skills"]` with `{"directoryRead": true}`, together with the `resources` capability. Caller-supplied `ServerOptions.Capabilities` are copied, not modified. |
+| `skills/list` | Returns one entry per skill, sorted by URI. Only the entries of the requested page are read and hashed. An entry has `uri` (`skill://<name>/SKILL.md`), `frontmatter` (the YAML frontmatter rendered verbatim as JSON), and `resources`: every regular file of the skill as `{uri, digest: "sha256:<hex>", size}`, with `SKILL.md` first and the rest sorted by URI. Symbolic links are not skill files. Pages hold `ServerOptions.PageSize` entries (SDK default 1,000) and carry an opaque `nextCursor`. |
+| `skills/get` | Takes `{uri}` and returns `{skill}` with the same entry that `skills/list` returns. |
+| `resources/read` | Each `SKILL.md` is a listed resource with `mimeType: "text/markdown"` and the frontmatter name and description. Every skill file is readable through the `skill://{+path}` resource template. UTF-8 files return text; other files return base64 blob content. |
+| `resources/directory/read` | Takes `{uri, cursor}` for the skill root (`skill://<name>`) or a subdirectory, without a trailing slash, and returns its direct children, sorted by URI. Subdirectories have `mimeType: "inode/directory"`. |
+| Results | Extension results carry `resultType: "complete"`, `ttlMs: 0`, and `cacheScope: "private"`. Content is read from disk for each request, and resource policies can narrow a response per request. |
+| Errors | An unknown or non-canonical skill URI, a URI that is not a `SKILL.md`, an unknown file, a URI that is not a directory, and an invalid cursor return Invalid params (`-32602`). Skill URIs are canonical: no trailing slash, dot segment, query, fragment, or alternative percent-encoding. |
 
-The generated SDK server discovers and registers skill resources when
-`NewSDKServer` runs. Add or remove skills before you construct a new server.
-An active server keeps its registration snapshot.
+The extension entry is the skill's digest manifest. Loom's former
+`skill://<skill>/_manifest` resource is removed: a host acting on a skill must
+treat any file not listed in the entry as a verification failure, and the
+manifest is not a file of the skill. Resource `_meta.skill` metadata is also
+removed, because the entry carries the complete frontmatter.
+
+Every SEP-2640 method works with both `2025-11-25` sessions and `2026-07-28`
+stateless sessions. `NewSDKServer` registers the `SKILL.md` resources that
+`resources/list` returns. The extension methods and file reads scan the skill
+roots for each request, so `skills/list` and `skills/get` always report current
+digests.
+
+### Migrating skill directories
+
+Regenerate services that declare `SkillDirectory`; their generated code no
+longer references the removed `skills.MetadataMeta` helper or resource
+metadata. Then make each `SKILL.md` conform:
+
+1. Add frontmatter with `name` equal to the directory name and a `description`.
+2. Replace `id` by renaming the directory, and `allowed_tools` with the
+   space-separated `allowed-tools` field.
+3. Remove `preload` and `reload`; configure them on `FromSkills` instead.
+4. Read file digests from `skills/list` or `skills/get` instead of
+   `_manifest`.
 
 ## Tool results across protocol revisions
 
@@ -419,8 +449,17 @@ server, HTTP, JSON-RPC, initialization, or MCP sessions.
 and `skill://` resources. URI entries are exact unless they end in `/`; a
 trailing slash authorizes or denies the full prefix, such as
 `skill://code-review/`. A skill's main resource name also maps to that prefix,
-so allowing or denying `code-review` covers `SKILL.md`, `_manifest`, and
-supporting files. Request-scoped `x-mcp-allow-names` and
+so allowing or denying `code-review` covers `SKILL.md` and its supporting
+files. A skill is served only when the policy allows its `SKILL.md` and every
+one of its files, so an entry's `resources` manifest is always complete and
+never names a denied file. Denying any file of a skill denies the whole skill:
+`skills/list` omits it, and `skills/get`, `resources/directory/read`, and
+`resources/read` answer with the same Invalid params error that they give for a
+skill the server does not serve. Policies apply to files: every directory
+of a served skill is readable with `resources/directory/read`, and an empty
+directory, which has no files, cannot be hidden by a deny rule. The `SKILL.md` resources that `NewSDKServer`
+registers still appear in `resources/list`, because `resources/list` does not
+apply resource policies to any resource. Request-scoped `x-mcp-allow-names` and
 `x-mcp-deny-names` values use the same matching rules. SDK applications must
 derive trusted narrowing in their
 `RequestContext` callback and install it with

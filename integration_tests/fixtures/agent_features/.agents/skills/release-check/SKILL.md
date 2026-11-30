@@ -1,11 +1,7 @@
 ---
-id: release-check
-name: Release Check
+name: release-check
 description: Check release readiness for generated agent feature tests.
-allowed_tools:
-  - shell
-preload: on_start
-reload: per_call
+allowed-tools: shell
 ---
 # Release Check
 

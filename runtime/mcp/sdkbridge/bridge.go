@@ -30,8 +30,10 @@ type Config struct {
 	Prompts              func() ([]PromptBinding, error)
 	CompletionHandler    func(context.Context, *mcpsdk.CompleteRequest) (*mcpsdk.CompleteResult, error)
 	WatchableResource    func(string) bool
-	Sessions             *SessionState
-	Options              Options
+	// Skills enables the MCP Skills extension when set.
+	Skills   *SkillsConfig
+	Sessions *SessionState
+	Options  Options
 }
 
 // StreamableHTTPOptions exposes the supported official SDK transport settings.
@@ -141,11 +143,17 @@ func validateConfig(config Config) error {
 
 func newSDKServer(config Config) (*mcpsdk.Server, error) {
 	serverOptions := serverOptions(config.Options.Server, config.CompletionHandler, config.WatchableResource)
+	if config.Skills != nil {
+		serverOptions.Capabilities = skillsCapabilities(serverOptions.Capabilities)
+	}
 	server := mcpsdk.NewServer(&config.Implementation, serverOptions)
 	server.AddReceivingMiddleware(
 		jsonRPCErrorMiddleware,
 		requestContextMiddleware(config.Options.RequestContext, config.Sessions),
 	)
+	if err := addSkillsExtension(server, config.Skills, serverOptions.PageSize); err != nil {
+		return nil, err
+	}
 	if err := loadToolBindings(server, config.Tools); err != nil {
 		return nil, err
 	}

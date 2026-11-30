@@ -20,22 +20,18 @@ type (
 		Name string
 		// Roots are filesystem directories containing child skill directories.
 		Roots []string
-		// Preload controls global skill preloading when skill metadata does not opt in.
+		// Preload controls whether SKILL.md is loaded when the registration is built.
 		Preload mcpskills.PreloadMode
-		// Reload controls global skill reload behavior when skill metadata does not override it.
+		// Reload controls whether loads reuse cached content or reread the files.
 		Reload mcpskills.ReloadMode
 	}
 
 	skillListItem struct {
-		ID           string                `json:"id,omitempty"`
-		Name         string                `json:"name"`
-		Description  string                `json:"description,omitempty"`
-		URI          string                `json:"uri"`
-		AllowedTools []string              `json:"allowed_tools,omitempty"`
-		Preload      mcpskills.PreloadMode `json:"preload,omitempty"`
-		Reload       mcpskills.ReloadMode  `json:"reload,omitempty"`
-		Metadata     *mcpskills.Metadata   `json:"metadata,omitempty"`
-		Preloaded    bool                  `json:"preloaded,omitempty"`
+		Name         string   `json:"name"`
+		Description  string   `json:"description"`
+		URI          string   `json:"uri"`
+		AllowedTools []string `json:"allowed_tools,omitempty"`
+		Preloaded    bool     `json:"preloaded,omitempty"`
 	}
 
 	skillListResult struct {
@@ -52,12 +48,11 @@ type (
 	}
 
 	loadSkillResult struct {
-		URI      string              `json:"uri"`
-		MimeType string              `json:"mime_type,omitempty"`
-		Text     *string             `json:"text,omitempty"`
-		Blob     *string             `json:"blob,omitempty"`
-		Metadata *mcpskills.Metadata `json:"metadata,omitempty"`
-		Reloaded bool                `json:"reloaded,omitempty"`
+		URI      string  `json:"uri"`
+		MimeType string  `json:"mime_type,omitempty"`
+		Text     *string `json:"text,omitempty"`
+		Blob     *string `json:"blob,omitempty"`
+		Reloaded bool    `json:"reloaded,omitempty"`
 	}
 
 	skillToolExecutor struct {
@@ -123,17 +118,14 @@ func newSkillToolExecutor(cfg SkillToolsetConfig) *skillToolExecutor {
 }
 
 func (e *skillToolExecutor) preloadSkills(ctx context.Context) {
+	if e.preload != mcpskills.PreloadOnStart {
+		return
+	}
 	resources, err := mcpskills.List(ctx, e.sources)
 	if err != nil {
 		return
 	}
 	for _, resource := range resources {
-		if !strings.HasSuffix(resource.URI, "/SKILL.md") {
-			continue
-		}
-		if e.preload != mcpskills.PreloadOnStart && (resource.Metadata == nil || resource.Metadata.Preload != mcpskills.PreloadOnStart) {
-			continue
-		}
 		content, err := mcpskills.Read(ctx, e.sources, resource.URI)
 		if err == nil {
 			e.mu.Lock()
@@ -171,23 +163,13 @@ func (e *skillToolExecutor) executeListSkills(ctx context.Context, call *planner
 	}
 	result := skillListResult{}
 	for _, resource := range resources {
-		if !strings.HasSuffix(resource.URI, "/SKILL.md") {
-			continue
-		}
-		item := skillListItem{
-			Name:        resource.Name,
-			Description: resource.Description,
-			URI:         resource.URI,
-			Metadata:    resource.Metadata,
-			Preloaded:   e.cached(resource.URI) != nil,
-		}
-		if resource.Metadata != nil {
-			item.ID = resource.Metadata.ID
-			item.AllowedTools = append([]string(nil), resource.Metadata.AllowedTools...)
-			item.Preload = resource.Metadata.Preload
-			item.Reload = resource.Metadata.Reload
-		}
-		result.Skills = append(result.Skills, item)
+		result.Skills = append(result.Skills, skillListItem{
+			Name:         resource.Name,
+			Description:  resource.Description,
+			URI:          resource.URI,
+			AllowedTools: resource.Metadata.AllowedTools,
+			Preloaded:    e.cached(resource.URI) != nil,
+		})
 	}
 	return Executed(&planner.ToolResult{Name: call.Name, ToolCallID: call.ToolCallID, Result: result}), nil
 }
@@ -209,23 +191,20 @@ func (e *skillToolExecutor) executeLoadSkill(ctx context.Context, call *planner.
 		MimeType: content.MimeType,
 		Text:     content.Text,
 		Blob:     content.Blob,
-		Metadata: content.Metadata,
 		Reloaded: reloaded,
 	}
 	return Executed(&planner.ToolResult{Name: call.Name, ToolCallID: call.ToolCallID, Result: result}), nil
 }
 
 func (e *skillToolExecutor) readSkillContent(ctx context.Context, uri string) (*mcpskills.Content, bool, error) {
-	if content := e.cached(uri); content != nil && e.reload != mcpskills.ReloadPerCall {
-		if content.Metadata == nil || content.Metadata.Reload != mcpskills.ReloadPerCall {
-			return content, false, nil
-		}
+	perCall := e.reload == mcpskills.ReloadPerCall
+	if content := e.cached(uri); content != nil && !perCall {
+		return content, false, nil
 	}
 	content, err := mcpskills.Read(ctx, e.sources, uri)
 	if err != nil {
 		return nil, false, err
 	}
-	perCall := e.reload == mcpskills.ReloadPerCall || (content.Metadata != nil && content.Metadata.Reload == mcpskills.ReloadPerCall)
 	if !perCall {
 		e.mu.Lock()
 		e.cache[uri] = content
@@ -271,5 +250,5 @@ func skillSourcesFromRoots(roots []string) []mcpskills.Source {
 }
 
 func skillURI(skillName, rel string) string {
-	return "skill://" + skillName + "/" + strings.TrimPrefix(rel, "/")
+	return mcpskills.FileURI(skillName, strings.TrimPrefix(rel, "/"))
 }

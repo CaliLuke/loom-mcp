@@ -320,20 +320,14 @@ func TestDispatchNamedLogsSuccessfulTypedOperation(t *testing.T) {
 
 func TestDispatchResourceOwnsSkillRouting(t *testing.T) {
 	root := t.TempDir()
-	var skillErrorDetails map[string]any
 	directory := filepath.Join(root, "code-review")
 	require.NoError(t, os.Mkdir(directory, 0o750))
-	require.NoError(t, os.WriteFile(filepath.Join(directory, "SKILL.md"), []byte("# Code Review\nReview code.\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "SKILL.md"), []byte("---\nname: code-review\ndescription: Review code.\n---\n# Code Review\n"), 0o600))
 
 	config := ResourceDispatchConfig[*dispatchPayload, *dispatchResult]{
 		Initialized:  func(context.Context) bool { return true },
 		URI:          func(payload *dispatchPayload) string { return payload.Name },
 		SkillSources: []mcpskills.Source{{Root: root}},
-		Log: func(_ context.Context, event string, details any) {
-			if event == "error" {
-				skillErrorDetails, _ = details.(map[string]any)
-			}
-		},
 		SkillResult: func(content *mcpskills.Content) *dispatchResult {
 			return &dispatchResult{Value: *content.Text}
 		},
@@ -342,11 +336,13 @@ func TestDispatchResourceOwnsSkillRouting(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, result.Value, "# Code Review")
 
-	_, err = DispatchResource(context.Background(), &dispatchPayload{Name: "skill://missing/SKILL.md"}, config)
-	require.ErrorContains(t, err, "Unable to read skill resource")
-	assert.Equal(t, "resources/read", skillErrorDetails["method"])
-	assert.Equal(t, "skill://missing/SKILL.md", skillErrorDetails["uri"])
-	assert.NotEmpty(t, skillErrorDetails["error"])
+	for _, uri := range []string{"skill://missing/SKILL.md", "skill://code-review/missing.md", "skill://code-review/SKILL.md?x=1"} {
+		_, err = DispatchResource(context.Background(), &dispatchPayload{Name: uri}, config)
+		require.EqualError(t, err, "Unable to read skill resource: "+uri)
+	}
+	config.Policy = ResourcePolicy{DeniedNames: []string{"code-review"}}
+	_, err = DispatchResource(context.Background(), &dispatchPayload{Name: "skill://code-review/SKILL.md"}, config)
+	require.EqualError(t, err, "Unable to read skill resource: skill://code-review/SKILL.md", "a denied skill must look like a missing one")
 }
 
 func TestDispatchRejectsInvalidDescriptorState(t *testing.T) {

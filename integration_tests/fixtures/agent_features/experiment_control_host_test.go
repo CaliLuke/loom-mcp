@@ -29,7 +29,7 @@ import (
 	agentsruntime "github.com/CaliLuke/loom-mcp/v2/runtime/agent/runtime"
 )
 
-const experimentSkill = "---\nid: transform\nname: Transform\ndescription: Transform the task word.\n---\nUse components.run_helper with the task input.\n"
+const experimentSkill = "---\nname: transform\ndescription: Transform the task word.\n---\nUse components.run_helper with the task input.\n"
 
 // newExperimentControllerFixture installs only an authorized baseline and host task registry.
 func newExperimentControllerFixture(t *testing.T) (*experimentControllerFixture, error) {

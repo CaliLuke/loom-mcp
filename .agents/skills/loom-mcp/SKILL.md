@@ -651,8 +651,12 @@ including during response reads. See `docs/embeddings.md`.
   templates so the MCP SDK routes query-bearing URIs to the generated decoder.
   Percent-encode field-name bytes that RFC 6570 does not permit in variables.
 - MCP skill exposure is design-owned too: declare local agent skill roots with
-  `SkillDirectory(...)`, then let generated SDK servers expose
-  `skill://` entries through `resources/list` and `resources/read`.
+  `SkillDirectory(...)`. Generated SDK servers implement the MCP Skills
+  extension (`io.modelcontextprotocol/skills`, SEP-2640): they advertise
+  `capabilities.extensions` with `directoryRead`, serve `skills/list`,
+  `skills/get`, and `resources/directory/read` from `runtime/mcp/sdkbridge`,
+  and read every skill file through `resources/read`. The extension entry is
+  the digest manifest; there is no `_manifest` resource.
 - MCP adapter allow policies define the server's maximum resource grant.
   Request-scoped allowed names, including raw `x-mcp-allow-names`, may narrow
   that grant but must never broaden it; request and server denies are additive.
@@ -678,10 +682,13 @@ including during response reads. See `docs/embeddings.md`.
   long-term memory intentionally with `FromMemory(MemoryLongTerm(), ...)` and
   `PreloadLongTermMemory(...)`; do not overload transcript preload or
   `load_memory` with extracted facts.
-- Local skills can declare structured `SKILL.md` frontmatter (`id`, `name`,
-  `description`, `allowed_tools`, `preload`, `reload`). Skill IDs from
-  frontmatter or directory names must match `[A-Za-z0-9._-]+`. Duplicate IDs,
-  invalid IDs, and unknown load modes are hard errors, not silent skips.
+- Local skills use the Agent Skills `SKILL.md` format for both
+  `SkillDirectory` and `FromSkills`: required `name` (equal to the directory
+  name) and `description`, optional `license`, `compatibility`, `metadata`,
+  and space-separated `allowed-tools`; other fields pass through verbatim.
+  Loom's retired `id`, `allowed_tools`, `preload`, and `reload` fields,
+  non-conforming frontmatter, duplicate names, and skills above 512 files or
+  16 MiB are hard errors, not silent skips.
 - Generated MCP adapters can opt into progressive discovery with
   `MCPAdapterOptions.ToolSearch`. Compact mode makes `tools/list` authoritative:
   it exposes `search_tools`, `call_tool`, and validated `AlwaysVisible` pins.

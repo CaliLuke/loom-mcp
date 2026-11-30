@@ -21,7 +21,7 @@ remain authoritative for behavior and APIs.
 | Stream | A client-facing live projection of runtime events. Streams are not a canonical durable log. | [Runtime](runtime.md) |
 | Pulse sink / subscriber | The Pulse-backed implementation under `features/stream/pulse`; it implements generic runtime stream contracts. Use manual-ack delivery for durable consumers. | [Runtime](runtime.md) |
 | MCP server / caller | A generated server exposes designed operations through MCP. A caller consumes an external or generated MCP server as a tool source. | [MCP SDK server](mcp_sdk_server.md) |
-| MCP skill resource | A `SkillDirectory(...)` projection exposed as `skill://...` resources through MCP `resources/list` and `resources/read`. | [MCP SDK server](mcp_sdk_server.md) |
+| MCP skill resource | A `SkillDirectory(...)` projection served through the MCP Skills extension (`skills/list`, `skills/get`, `resources/directory/read`) and read as `skill://...` resources through `resources/read`. | [MCP SDK server](mcp_sdk_server.md) |
 | Model-facing skill tools | `Toolset(FromSkills(...))` discovery/load tools that place instruction packages in an agent's model context. They are not MCP resources. | [DSL](dsl.md) |
 | Registry service / runtime registry | The service publishes versioned toolsets; the runtime manager discovers and registers those toolsets for agents. Prompt overrides use a separate prompt registry. | [Runtime](runtime.md) |
 | `CapsState` / `TimeBudget` | `CapsState` owns counter budgets. The runtime-owned `TimeBudget` deadline measures active work and pauses for human or external waits; deprecated `CapsState.ExpiresAt` does not enforce time. | [Runtime](runtime.md) |

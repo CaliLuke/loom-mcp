@@ -368,8 +368,6 @@ func TestGeneratedFeatureRunPersistsArtifactsMemorySkillsAndDebugState(t *testin
 	require.NoError(t, err)
 	require.Contains(t, fixtureToolResult(t, rt, runID, listSkills), "release-check")
 	require.Contains(t, fixtureToolResult(t, rt, runID, listSkills), `"allowed_tools":["shell"]`)
-	require.Contains(t, fixtureToolResult(t, rt, runID, listSkills), `"preload":"on_start"`)
-	require.Contains(t, fixtureToolResult(t, rt, runID, listSkills), `"reload":"per_call"`)
 	require.Contains(t, fixtureToolResult(t, rt, runID, listSkills), `"preloaded":true`)
 
 	loadSkill, err := rt.ExecuteToolActivity(ctx, &agentsruntime.ToolInput{RootRunID: runID,

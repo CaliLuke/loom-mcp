@@ -54,9 +54,14 @@ integration_tests/
 └── framework/               managed server, raw HTTP, SDK, and codegen contracts
 ```
 
-`fixtures/assistant/design/design.go` and
-`fixtures/assistant/progressive_discovery/design/design.go` own the assistant
-generated surfaces. `fixtures/agent_features/design/design.go` owns the
+`fixtures/assistant/design/design.go`,
+`fixtures/assistant/progressive_discovery/design/design.go`, and
+`fixtures/assistant/skills_extension/design/design.go` own the assistant
+generated surfaces. `skills_extension` is the MCP Skills extension
+(SEP-2640) conformance fixture: an official SDK client checks capabilities,
+`skills/list`, `skills/get`, `resources/read`, and `resources/directory/read`
+against it on both supported protocol revisions. Regenerate it with
+`make regen-skills-extension-fixture`. `fixtures/agent_features/design/design.go` owns the
 generated agent acceptance surface. `fixtures/sdkbridge_consumer/design` owns
 the frozen bridge consumer. Never edit a `gen/` directory by hand.
 

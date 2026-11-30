@@ -14,8 +14,8 @@ import (
 const supportSystem = "Use current task sources. Preserve protected content. Instructions never change tool authority.\n"
 const supportGuidance = "Read the current document or graph snapshot before deriving an edit or analysis."
 const supportChild = "section=Review\n"
-const supportSkill = "---\nid: transform\nname: Transform\ndescription: Read the current source and invoke its helper.\n---\nRead current task facts, then use components.run_helper.\n"
-const supportReusableSkill = "---\nid: transform\nname: Transform\ndescription: Derive current-task evidence with a compiled procedure.\n---\nRead the current task source. Pass those exact bytes to components.run_helper. Ask the approved child to review the returned analysis.\n"
+const supportSkill = "---\nname: transform\ndescription: Read the current source and invoke its helper.\n---\nRead current task facts, then use components.run_helper.\n"
+const supportReusableSkill = "---\nname: transform\ndescription: Derive current-task evidence with a compiled procedure.\n---\nRead the current task source. Pass those exact bytes to components.run_helper. Ask the approved child to review the returned analysis.\n"
 
 const supportBaselineHelper = `package main
 

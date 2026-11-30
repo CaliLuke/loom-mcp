@@ -47,9 +47,6 @@ func buildMCPSDKServerFile(genpkg string, svc *expr.ServiceExpr, data *AdapterDa
 	if len(data.StaticPrompts) > 0 || len(data.DynamicPrompts) > 0 {
 		sdkServerImports = append(sdkServerImports, &codegen.ImportSpec{Path: "strings"})
 	}
-	if len(data.SkillDirectories) > 0 {
-		sdkServerImports = append(sdkServerImports, &codegen.ImportSpec{Path: "github.com/CaliLuke/loom-mcp/v2/runtime/mcp/skills", Name: "mcpskills"})
-	}
 	sections := []codegen.Section{
 		codegen.Header("SDK-backed MCP server for "+svc.Name+" service", pkgName, sdkServerImports),
 		sdkServerTypesSection(data),
@@ -140,6 +137,14 @@ func sdkServerConstructorSection(data *AdapterData) codegen.Section {
 			}
 			if data.HasWatchableResources {
 				config[jen.Id("WatchableResource")] = sdkWatchableResourceFunc(data)
+			}
+			if len(data.SkillDirectories) > 0 {
+				config[jen.Id("Skills")] = jen.Op("&").Id("sdkbridge").Dot("SkillsConfig").Values(jen.Dict{
+					jen.Id("Handler"): jen.Id("adapter").Dot("sdkResourceHandler").Call(),
+					jen.Id("Log"):     jen.Id("adapter").Dot("log"),
+					jen.Id("Policy"):  jen.Id("adapter").Dot("resourcePolicy"),
+					jen.Id("Sources"): jen.Id("skillSources").Call(),
+				})
 			}
 			g.List(jen.Id("runtimeBridge"), jen.Id("err")).Op(":=").Id("sdkbridge").Dot("NewServer").Call(jen.Id("sdkbridge").Dot("Config").Values(config))
 			g.If(jen.Id("err").Op("!=").Nil()).Block(jen.Return(jen.Nil(), jen.Id("err")))
@@ -372,7 +377,7 @@ func emitSDKResourceBindings(stmt *jen.Statement, data *AdapterData) {
 	stmt.Func().Id("sdkResourceBindings").Params(
 		jen.Id("adapter").Op("*").Id("MCPAdapter"),
 	).Params(jen.Index().Id("sdkbridge").Dot("ResourceBinding"), jen.Error()).BlockFunc(func(g *jen.Group) {
-		if len(data.Resources) == 0 && len(data.SkillDirectories) == 0 {
+		if len(data.Resources) == 0 {
 			g.Return(jen.Nil(), jen.Nil())
 			return
 		}
@@ -396,18 +401,6 @@ func emitSDKResourceBindings(stmt *jen.Statement, data *AdapterData) {
 				binding[jen.Id("Resource")] = jen.Op("&").Id("mcpsdk").Dot("Resource").Values(descriptor)
 			}
 			g.Id("bindings").Op("=").Append(jen.Id("bindings"), jen.Id("sdkbridge").Dot("ResourceBinding").Values(binding))
-		}
-		if len(data.SkillDirectories) > 0 {
-			g.List(jen.Id("skillResources"), jen.Id("err")).Op(":=").Id("mcpskills").Dot("List").Call(jen.Qual("context", "Background").Call(), jen.Id("skillSources").Call())
-			g.If(jen.Id("err").Op("!=").Nil()).Block(jen.Return(jen.Nil(), jen.Id("err")))
-			g.For(jen.List(jen.Id("_"), jen.Id("resource")).Op(":=").Range().Id("skillResources")).Block(
-				jen.List(jen.Id("meta"), jen.Id("err")).Op(":=").Id("sdkMeta").Call(jen.Id("mcpskills").Dot("MetadataMeta").Call(jen.Id("resource").Dot("Metadata"))),
-				jen.If(jen.Id("err").Op("!=").Nil()).Block(jen.Return(jen.Nil(), jen.Id("err"))),
-				jen.Id("bindings").Op("=").Append(jen.Id("bindings"), jen.Id("sdkbridge").Dot("ResourceBinding").Values(jen.Dict{
-					jen.Id("Resource"): jen.Op("&").Id("mcpsdk").Dot("Resource").Values(jen.Dict{jen.Id("Name"): jen.Id("resource").Dot("Name"), jen.Id("URI"): jen.Id("resource").Dot("URI"), jen.Id("Description"): jen.Id("resource").Dot("Description"), jen.Id("MIMEType"): jen.Id("resource").Dot("MimeType"), jen.Id("Meta"): jen.Id("meta")}),
-					jen.Id("Handler"):  jen.Id("handler"),
-				})),
-			)
 		}
 		g.Return(jen.Id("bindings"), jen.Nil())
 	})

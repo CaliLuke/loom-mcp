@@ -2171,7 +2171,6 @@ func (a *MCPAdapter) ResourcesRead(ctx context.Context, p *ResourcesReadPayload)
 		SkillResult: func(content *mcpskills.Content) *ResourcesReadResult {
 			return &ResourcesReadResult{Contents: []*ResourceContent{&ResourceContent{
 				Blob:     content.Blob,
-				Meta:     loom.MustJSONValueFrom(mcpskills.MetadataMeta(content.Metadata)),
 				MimeType: stringPtr(content.MimeType),
 				Text:     content.Text,
 				URI:      content.URI,

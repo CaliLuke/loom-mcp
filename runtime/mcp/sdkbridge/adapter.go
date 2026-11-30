@@ -468,32 +468,30 @@ func dispatchSkillResource[P, R any](ctx context.Context, uri, baseURI string, c
 	var zero R
 	resources, err := mcpskills.List(ctx, config.SkillSources)
 	if err != nil {
+		logSkillError(config.Log, ctx, "resources/read", baseURI, err)
 		return zero, mapDispatchError(config.MapError, err, "internal_error", "Unable to inspect skill resource policy.")
 	}
-	nameToURI := make(map[string]string, len(resources))
+	// A denied, missing, or non-canonical skill file gets the same answer so
+	// a client cannot tell which skills exist behind the policy.
+	message := fmt.Sprintf("Unable to read skill resource: %s", uri)
+	notFound := mapDispatchError(config.MapError, loom.PermanentError("resource_not_found", "%s", message), "resource_not_found", message)
+	uris := make([]string, 0, len(resources))
 	for _, resource := range resources {
-		policyURI := resource.URI
-		if strings.HasSuffix(policyURI, "/SKILL.md") {
-			policyURI = strings.TrimSuffix(policyURI, "SKILL.md")
-		}
-		nameToURI[resource.Name] = policyURI
+		uris = append(uris, resource.URI)
 	}
-	if err := config.Policy.Authorize(ctx, uri, nameToURI); err != nil {
-		return zero, mapDispatchError(config.MapError, err, "invalid_params", "Resource URI is not allowed.")
+	if _, ok := visibleSkills(ctx, config.Policy, resources)[skillNameOf(uri)]; !ok {
+		return zero, notFound
 	}
-	content, err := mcpskills.Read(ctx, config.SkillSources, baseURI)
+	if config.Policy.Authorize(ctx, uri, skillPolicyNames(uris)) != nil {
+		return zero, notFound
+	}
+	content, err := mcpskills.Read(ctx, config.SkillSources, uri)
 	if err != nil {
-		if config.Log != nil {
-			config.Log(ctx, "error", map[string]any{"method": "resources/read", "uri": baseURI, "error": err.Error()})
+		if errors.Is(err, mcpskills.ErrInvalidURI) || errors.Is(err, mcpskills.ErrNotFound) {
+			return zero, notFound
 		}
-		code := "internal_error"
-		if errors.Is(err, mcpskills.ErrInvalidURI) {
-			code = "invalid_params"
-		} else if errors.Is(err, mcpskills.ErrNotFound) {
-			code = "resource_not_found"
-		}
-		message := fmt.Sprintf("Unable to read skill resource: %s", baseURI)
-		return zero, mapDispatchError(config.MapError, loom.PermanentError(code, "%s", message), code, message)
+		logSkillError(config.Log, ctx, "resources/read", baseURI, err)
+		return zero, mapDispatchError(config.MapError, loom.PermanentError("internal_error", "%s", message), "internal_error", message)
 	}
 	if config.SkillResult == nil {
 		return zero, mapDispatchError(config.MapError, fmt.Errorf("MCP skill resource descriptor has no result codec"), "internal_error", "Unable to read skill resource.")

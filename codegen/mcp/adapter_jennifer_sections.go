@@ -126,9 +126,6 @@ func skillResultValue(data *AdapterData) jen.Code {
 					jen.Id("MimeType"): jen.Id("stringPtr").Call(jen.Id("content").Dot("MimeType")),
 					jen.Id("Text"):     jen.Id("content").Dot("Text"),
 					jen.Id("Blob"):     jen.Id("content").Dot("Blob"),
-					jen.Id("Meta"): jen.Id("loom").Dot("MustJSONValueFrom").Call(
-						jen.Id("mcpskills").Dot("MetadataMeta").Call(jen.Id("content").Dot("Metadata")),
-					),
 				}),
 			),
 		})),

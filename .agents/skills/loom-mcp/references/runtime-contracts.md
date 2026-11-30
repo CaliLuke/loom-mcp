@@ -1310,15 +1310,28 @@ Use this file for current loom-mcp runtime behavior in this repo. Prefer it over
 - `runtime/mcp/skills` is the shared discovery and read path for MCP
   `SkillDirectory(...)` resources and model-facing `Toolset(FromSkills(...))`
   tools.
-- `SKILL.md` frontmatter supports `id`, `name`, `description`,
-  `allowed_tools`, `preload`, and `reload`. Skills without frontmatter remain
-  compatible by deriving the ID from the directory name and description from the
-  first heading or text line.
-- Duplicate skill IDs, invalid frontmatter, unknown preload modes, and unknown
-  reload modes are hard discovery errors.
+- `SKILL.md` follows the Agent Skills format. Frontmatter is required, with
+  `name` equal to the directory name and a `description`; `license`,
+  `compatibility`, `metadata` (string values), and space-separated
+  `allowed-tools` are validated when present, and other fields pass through.
+- `skills.List` discovers skills sorted by URI, enforces the format and
+  limits from file sizes, and reports each skill's file URIs.
+  `skills.Entries` builds MCP Skills extension entries for selected skills:
+  verbatim frontmatter as JSON plus a complete `{uri, digest, size}` manifest
+  with `SKILL.md` first. `skills.ReadDirectory` lists direct children in URI
+  order, and `skills.FileURI` is the one canonical URI builder.
+- A skill is served only when the resource policy allows `SKILL.md` and every
+  file; denied and missing skills get identical Invalid params answers.
+- Duplicate names, non-conforming frontmatter, retired Loom fields (`id`,
+  `allowed_tools`, `preload`, `reload`), and skills above 512 files or 16 MiB
+  are hard discovery errors.
+- `runtime/mcp/sdkbridge` owns the extension wire contract: capability
+  declaration, `skills/list`, `skills/get`, `resources/directory/read`,
+  cursors, resource policy filtering, and skill resource registration.
 - Generated `FromSkills(..., SkillPreload(...), SkillReload(...))`
-  registrations wire `runtime.NewSkillToolsetRegistration(...)`; model-facing
-  `list_skills` and `load_skill*` results include parsed metadata.
+  registrations wire `runtime.NewSkillToolsetRegistration(...)`. Preload and
+  reload are toolset settings; `list_skills` returns name, description, URI,
+  allowed tools, and preload state.
 
 ## MCP Progress And Resource Updates
 

@@ -14,7 +14,7 @@ import (
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/rawjson"
 )
 
-const bindingSkill = "---\nid: transform\nname: Transform\ndescription: Run the installed helper.\n---\nUse components.run_helper.\n"
+const bindingSkill = "---\nname: transform\ndescription: Run the installed helper.\n---\nUse components.run_helper.\n"
 const bindingSource = `package main
 
 import (

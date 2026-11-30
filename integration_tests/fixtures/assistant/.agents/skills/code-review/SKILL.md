@@ -1,4 +1,5 @@
 ---
+name: code-review
 description: Review code changes for correctness and maintainability.
 ---
 # Code Review

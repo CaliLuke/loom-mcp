@@ -20,7 +20,7 @@ import (
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/tools"
 )
 
-const componentSkill = "---\nid: transform\nname: Transform\ndescription: Compute the requested transformation.\n---\nUse components.run_helper with the task input. Return its actual stdout in the answer.\n"
+const componentSkill = "---\nname: transform\ndescription: Compute the requested transformation.\n---\nUse components.run_helper with the task input. Return its actual stdout in the answer.\n"
 
 const componentReverseSource = `package main
 

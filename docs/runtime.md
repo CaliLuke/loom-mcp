@@ -818,10 +818,13 @@ generated MCP servers. A single-message `StaticPrompt(...)` can opt into both su
 `RuntimePrompt(...)`; generated MCP packages then expose `RegisterRuntimePrompts(reg)` to register
 matching baseline `prompt.PromptSpec` values from the same design declaration.
 
-Generated MCP servers also expose design-declared `SkillDirectory(...)` roots as
-`skill://` resources. Use that when MCP clients should discover local agent
-skills through `resources/list` and read `SKILL.md`, `_manifest`, or supporting
-files through `resources/read`.
+Generated MCP servers also serve design-declared `SkillDirectory(...)` roots
+through the MCP Skills extension (`io.modelcontextprotocol/skills`). Use that
+when MCP clients should discover local agent skills with `skills/list` and
+`skills/get`, verify files against the returned digests, browse directories with
+`resources/directory/read`, and read files through `resources/read`. The
+`runtime/mcp/skills` package builds the entries and `runtime/mcp/sdkbridge`
+serves the methods; see [Design-Declared Skills](mcp_sdk_server.md#design-declared-skills).
 
 ```go
 import (
@@ -3235,26 +3238,27 @@ ordinary model tools:
 - `<toolset>.load_skill`
 - `<toolset>.load_skill_resource`
 
-This complements MCP `skill://` resources. MCP clients can discover and read
-skills through resources, while model planners can advertise the same skill
-roots as tool calls when the model needs to inspect skill instructions.
+This complements the MCP Skills extension. MCP clients discover and read
+skills through `skills/list` and `resources/read`, while model planners can
+advertise the same skill roots as tool calls when the model needs to inspect
+skill instructions.
 
-Skill metadata comes from `SKILL.md` YAML frontmatter:
+Both surfaces read `SKILL.md` in the Agent Skills format:
 
 ```yaml
-id: code-review
-name: Code Review
+name: code-review
 description: Review code changes for correctness.
-allowed_tools: [shell]
-preload: on_start
-reload: per_call
+allowed-tools: shell git
 ```
 
-`list_skills` returns this metadata. `load_skill` and `load_skill_resource`
-include metadata on the returned content. `preload: on_start` caches `SKILL.md`
-when the toolset registration is built; `reload: per_call` reloads files from
-disk for each load request. Duplicate skill IDs and invalid mode values fail
-discovery.
+The skill name is the directory name, and `load_skill` takes it as `skill`.
+`list_skills` returns each skill's `name`, `description`, `uri`,
+`allowed_tools` (split from `allowed-tools`), and whether it is preloaded.
+`load_skill` and `load_skill_resource` return the file content. The toolset's
+`Preload: SkillPreloadOnStart` caches every `SKILL.md` when the registration is
+built, and `Reload: SkillReloadPerCall` rereads files for each load request.
+These are toolset settings; per-skill `preload` and `reload` fields are rejected.
+Non-conforming frontmatter and duplicate names fail discovery.
 
 ### Artifact Store And Tools
 
@@ -6568,7 +6572,7 @@ var ErrRateLimited = errors.New("model: rate limited")
 | **MCP caller**   | Runtime client-side adapter that consumes an external or generated MCP server.                     |
 | **Tool registry** | Catalog/search/execution infrastructure for tools; distinct from the prompt registry.              |
 | **Prompt registry** | Baseline prompt specs plus optional scoped overrides.                                              |
-| **MCP skill resource** | `SkillDirectory(...)` projection exposed as `skill://` MCP resources.                             |
+| **MCP skill resource** | `SkillDirectory(...)` projection served through the MCP Skills extension as `skill://` resources.  |
 | **Model-facing skill tools** | `FromSkills(...)` toolset used by an agent to list and load local instruction packages.          |
 | **Finalizer**    | Aggregates child results into parent tool result for agent-as-tool (does not propagate artifacts). |
 | **Reminder**     | Structured backstage guidance injected into planner prompts.                                       |

@@ -508,7 +508,7 @@ disables tools for the replacement turn.
 | `MCP(name, version, opts...)`                 | Inside `Service`                             | Enables MCP protocol for the service                                                                                              |
 | `WebsiteURL(url)`                             | Option for `MCP`                             | Sets implementation website metadata for `initialize.serverInfo`                                                                  |
 | `ServerIcons(icons...)`                       | Option for `MCP`                             | Sets implementation icons for `initialize.serverInfo`                                                                             |
-| `SkillDirectory(root)`                        | Option for `MCP`, or inside `Service`        | Exposes child skill directories as `skill://` resources. Skill IDs from frontmatter `id` or directory names must match `[A-Za-z0-9._-]+`                         |
+| `SkillDirectory(root)`                        | Option for `MCP`, or inside `Service`        | Serves child skill directories through the MCP Skills extension. Each `SKILL.md` uses the Agent Skills format and its `name` equals the directory name |
 | `Tool(name, description)`                     | Inside `Method` (with MCP enabled)           | Marks method as MCP tool                                                                                                          |
 | `ToolIcons(icons...)`                         | Option for method-level `Tool`               | Sets tool icons for `tools/list`                                                                                                  |
 | `Resource(name, uri, mime, opts...)`          | Inside `Method`                              | Marks method as MCP resource provider                                                                                             |
@@ -875,9 +875,9 @@ use a JSON Schema `type` union that includes `null`.
 
 `FromSkills` exposes local skill directories as model-facing tools. The generated agent package
 registers a runtime skill toolset with `list_skills`, `load_skill`, and `load_skill_resource`
-tools. This is distinct from MCP `SkillDirectory`: MCP skill directories expose `skill://`
-resources to MCP clients, while `FromSkills` makes those authoring assets callable by the agent
-planner.
+tools. This is distinct from MCP `SkillDirectory`: MCP skill directories serve skills to MCP
+clients through the MCP Skills extension, while `FromSkills` makes those authoring assets callable
+by the agent planner. Both read the same `SKILL.md` format.
 
 ```go
 var LocalSkills = Toolset(FromSkills(
@@ -892,24 +892,32 @@ Agent("assistant", "Skill-aware assistant", func() {
 })
 ```
 
-Skill `SKILL.md` files may include structured YAML frontmatter:
+Each skill is a child directory with a `SKILL.md` in the
+[Agent Skills format](https://agentskills.io/specification):
 
 ```markdown
 ---
-id: code-review
-name: Code Review
+name: code-review
 description: Review code changes for correctness.
-allowed_tools:
-  - shell
-preload: on_start
-reload: per_call
+license: Apache-2.0
+allowed-tools: shell git
+metadata:
+  owner: platform
 ---
 # Code Review
 ```
 
-Without frontmatter, the skill ID is the child directory name and the
-description is derived from the first heading or first non-empty text line.
-Duplicate skill IDs and unknown `preload` or `reload` modes fail discovery.
+Frontmatter is required. `name` must equal the directory name and use 1-64
+lowercase letters, digits, and single hyphens. `description` is required and
+has at most 1,024 characters. `compatibility` has at most 500 characters,
+`metadata` maps strings to strings, and `allowed-tools` is a space-separated
+string; `list_skills` returns it as a list. Other fields pass through unchanged.
+
+`SkillPreload` and `SkillReload` apply to the whole toolset. Loom's earlier
+per-skill `id`, `allowed_tools`, `preload`, and `reload` fields are rejected:
+rename the directory to the skill name, write `allowed-tools`, and configure
+preload and reload on `FromSkills`. Non-conforming frontmatter, duplicate names,
+and skills with more than 512 files or 16 MiB fail discovery.
 
 ### Artifact-Backed Toolsets
 
@@ -1727,12 +1735,15 @@ The official MCP Go SDK negotiates the protocol version. The MCP DSL does not
 select or advertise a wire-protocol version.
 
 `SkillDirectory(root)` scans the root at runtime. Each child directory with a
-`SKILL.md` file becomes a skill namespace. Structured frontmatter can override
-the skill ID, display name, description, allowed tools, preload mode, and reload
-mode. Generated MCP servers list `skill://<skill>/SKILL.md` and
-`skill://<skill>/_manifest`; clients may also read supporting files with
-`skill://<skill>/<path>` when the path stays inside the skill directory.
-It may be passed as an `MCP` option or written as a service statement before or
+`SKILL.md` file is a skill, in the format described in
+[Skill-Backed Toolsets](#skill-backed-toolsets). Generated servers implement the
+[MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview)
+(`io.modelcontextprotocol/skills`): they declare it with `directoryRead`, list
+skills with `skills/list` and `skills/get`, list directories with
+`resources/directory/read`, and serve every file as `skill://<name>/<path>`
+through `resources/read`. See
+[Design-Declared Skills](mcp_sdk_server.md#design-declared-skills) for the wire
+contract. It may be passed as an `MCP` option or written as a service statement before or
 after `MCP`; declaration order does not change the result. A service that uses
 `SkillDirectory` without declaring `MCP` fails design validation.
 
@@ -1775,7 +1786,7 @@ handling.
 | ---------------------------- | ------------------------------------------------------ |
 | `Tool(name, desc)` in Method | `tools/list`, `tools/call`                             |
 | `Resource(name, uri, mime)`  | `resources/list`, `resources/read`                     |
-| `SkillDirectory(root)`       | `skill://` resources from local skill directories      |
+| `SkillDirectory(root)`       | Skills extension: `skills/list`, `skills/get`, `resources/directory/read`, `skill://` reads |
 | `WatchableResource(...)`     | Resources with `resources/subscribe`                   |
 | `StaticPrompt(...)`          | `prompts/list`, `prompts/get` (static)                 |
 | `RuntimePrompt(...)`         | Generated `RegisterRuntimePrompts(*prompt.Registry)`   |
