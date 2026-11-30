@@ -57,11 +57,11 @@ PROTOC_GEN_GO_GRPC := protoc-gen-go-grpc
 PROTOC_GEN_GO_GRPC_VERSION ?= v1.6.2
 PROTOC_INSTALL_DIR ?= $(GOPATH)
 
-.PHONY: all build lint lint-pre-commit lint-install-hook test test-docker coverage-check coverage-check-critical coverage-parser-test docker-coverage test-stress test-fuzz itest ci tools ensure-golangci ensure-staticcheck ensure-protoc-plugins install-protoc protoc-check gen-example loom-local loom-remote loom-status update-mcp-go-sdk verify-generated verify-mcp-local regen-quickstart regen-assistant-fixture regen-longrun-fixture regen-progressive-discovery-fixture regen-skills-extension-fixture regen-agent-feature-fixture regen-sdkbridge-consumer-fixture verify-agent-feature-fixture
+.PHONY: all build lint lint-pre-commit lint-install-hook test test-docker coverage-check coverage-check-critical coverage-parser-test docker-coverage test-stress test-fuzz itest ci tools ensure-golangci ensure-staticcheck ensure-protoc-plugins install-protoc protoc-check gen-example loom-local loom-remote loom-status update-mcp-go-sdk verify-generated verify-mcp-local regen-quickstart regen-assistant-fixture regen-longrun-fixture regen-progressive-discovery-fixture regen-skills-extension-fixture regen-tasks-fixture regen-agent-feature-fixture regen-sdkbridge-consumer-fixture verify-agent-feature-fixture
 
 all: build lint test
 
-.PHONY: release release-promote release-test release-model-test context-model-test a2a-model-test
+.PHONY: release release-promote release-test release-model-test context-model-test a2a-model-test mcp-tasks-model-test
 release:
 	$(GO) run ./internal/cmd/release --mode alpha --source "$$SOURCE" --version "$$VERSION"
 
@@ -82,6 +82,10 @@ context-model-test:
 # Bounded A2A admission, cancellation and receipt safety (docs/formal/A2AConcurrency.md).
 a2a-model-test:
 	bash ./scripts/a2a_model_test.sh "$(TLA2TOOLS_JAR)"
+
+# Bounded MCP Tasks extension lifecycle safety (docs/formal/MCPTasks.md).
+mcp-tasks-model-test:
+	bash ./scripts/mcp_tasks_model_test.sh "$(TLA2TOOLS_JAR)"
 
 build: tools
 	$(GO) build ./...
@@ -422,6 +426,9 @@ regen-progressive-discovery-fixture:
 
 regen-skills-extension-fixture:
 	cd ./integration_tests/fixtures/assistant && $(GO) run $(LOOM_CLI_PACKAGE) gen example.com/assistant/skills_extension/design -o skills_extension
+
+regen-tasks-fixture:
+	cd ./integration_tests/fixtures/assistant && $(GO) run $(LOOM_CLI_PACKAGE) gen example.com/assistant/tasks/design -o tasks
 
 regen-agent-feature-fixture:
 	cd ./integration_tests/fixtures/agent_features && $(GO) run $(LOOM_CLI_PACKAGE) gen example.com/agentfeatures/design

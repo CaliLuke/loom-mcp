@@ -234,6 +234,17 @@ type (
 		MCPPlacementService string
 		// MCPPlacementServer records invalid placement use on method-level tools.
 		MCPPlacementServer string
+		// Task enables MCP Tasks extension execution for this tool. Nil means
+		// the tool always runs synchronously.
+		Task *ToolTaskExpr
+	}
+
+	// ToolTaskExpr declares that a tool may run as an MCP Tasks extension
+	// task (io.modelcontextprotocol/tasks).
+	ToolTaskExpr struct {
+		// Required rejects calls from clients that did not declare the tasks
+		// extension instead of running the tool synchronously.
+		Required bool
 	}
 
 	// ResourceExpr defines an MCP resource that the server exposes for access.
@@ -649,6 +660,9 @@ func (t *ToolExpr) Validate() error {
 	}
 	if t.MCPPlacementService != "" || t.MCPPlacementServer != "" {
 		verr.Add(t, "MCPPlacement is invalid on method-level MCP tools")
+	}
+	if t.Task != nil && t.Method != nil && t.Method.IsStreaming() {
+		verr.Add(t, "ToolTask is invalid on streaming MCP tools: a task has no request stream for intermediate results")
 	}
 	if len(verr.Errors) > 0 {
 		return verr

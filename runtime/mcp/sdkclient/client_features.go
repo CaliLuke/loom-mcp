@@ -57,6 +57,34 @@ func WithClientFeatures(ctx context.Context, session *mcp.ServerSession, opts Cl
 	return mcpruntime.WithProgressReporter(ctx, sessionProgressReporter{session: session})
 }
 
+// WithInputRoundTrip stores a sessionless multi-round-trip elicitor in ctx.
+// MCP task attempts use it: their input requests reach the client through
+// tasks/get instead of a request on an open session.
+func WithInputRoundTrip(ctx context.Context, opts ClientFeaturesOptions) context.Context {
+	return mcpruntime.WithElicitor(ctx, sessionElicitor{roundTrip: newInputRoundTrip(opts)})
+}
+
+// DecodeInputResponse decodes and validates the client response with ID id
+// to the wire input request request ({"method","params"}). Loom issues only
+// elicitation requests, so only elicitation results are accepted.
+func DecodeInputResponse(id string, request, response jsontext.Value) (mcp.InputResponse, error) {
+	var issued persistedInputRequest
+	if err := json.Unmarshal(request, &issued); err != nil {
+		return nil, fmt.Errorf("decode MCP input request %q: %w", id, err)
+	}
+	if issued.Method != "elicitation/create" {
+		return nil, loom.PermanentError("invalid_params", "MCP input request %q has unsupported method %q", id, issued.Method)
+	}
+	var result mcp.ElicitResult
+	if err := json.Unmarshal(response, &result); err != nil {
+		return nil, loom.PermanentError("invalid_params", "MCP input response %q is not an elicitation result: %v", id, err)
+	}
+	if err := validateElicitResult(id, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
 type sessionElicitor struct {
 	roundTrip *inputRoundTrip
 }

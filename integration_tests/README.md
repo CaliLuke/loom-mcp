@@ -55,13 +55,17 @@ integration_tests/
 ```
 
 `fixtures/assistant/design/design.go`,
-`fixtures/assistant/progressive_discovery/design/design.go`, and
-`fixtures/assistant/skills_extension/design/design.go` own the assistant
-generated surfaces. `skills_extension` is the MCP Skills extension
-(SEP-2640) conformance fixture: an official SDK client checks capabilities,
+`fixtures/assistant/progressive_discovery/design/design.go`,
+`fixtures/assistant/skills_extension/design/design.go`, and
+`fixtures/assistant/tasks/design/design.go` own the assistant generated
+surfaces. `skills_extension` is the MCP Skills extension (SEP-2640)
+conformance fixture: an official SDK client checks capabilities,
 `skills/list`, `skills/get`, `resources/read`, and `resources/directory/read`
 against it on both supported protocol revisions. Regenerate it with
-`make regen-skills-extension-fixture`. `fixtures/agent_features/design/design.go` owns the
+`make regen-skills-extension-fixture`. The `tasks` sub-fixture is the MCP
+Tasks extension conformance suite: raw `2026-07-28` JSON-RPC against
+generated replicas that share one Selvedge SQLite database. Regenerate it
+with `make regen-tasks-fixture`. `fixtures/agent_features/design/design.go` owns the
 generated agent acceptance surface. `fixtures/sdkbridge_consumer/design` owns
 the frozen bridge consumer. Never edit a `gen/` directory by hand.
 

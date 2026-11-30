@@ -43,6 +43,7 @@ make -C "${ROOT_DIR}" regen-quickstart
 make -C "${ROOT_DIR}" regen-assistant-fixture
 make -C "${ROOT_DIR}" regen-progressive-discovery-fixture
 make -C "${ROOT_DIR}" regen-skills-extension-fixture
+make -C "${ROOT_DIR}" regen-tasks-fixture
 make -C "${ROOT_DIR}" regen-agent-feature-fixture
 make -C "${ROOT_DIR}" regen-longrun-fixture
 

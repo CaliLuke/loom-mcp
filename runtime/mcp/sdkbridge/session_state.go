@@ -22,6 +22,9 @@ var (
 	errSessionPrincipalMismatch       = errors.New("session user mismatch")
 )
 
+// taskAttemptKey marks the context of an MCP task attempt.
+type taskAttemptKey struct{}
+
 // PrincipalResolver returns the stable owner of the current MCP session.
 type PrincipalResolver func(context.Context) string
 
@@ -46,9 +49,13 @@ func NewSessionState(principal PrincipalResolver) *SessionState {
 }
 
 // IsInitialized reports whether the request belongs to an initialized session.
+// A task attempt is initialized: only an admitted tools/call creates a task.
 func (state *SessionState) IsInitialized(ctx context.Context) bool {
 	if state == nil {
 		return false
+	}
+	if attempt, _ := ctx.Value(taskAttemptKey{}).(bool); attempt {
+		return true
 	}
 	state.mu.RLock()
 	defer state.mu.RUnlock()
@@ -95,6 +102,15 @@ func (state *SessionState) CapturePrincipal(ctx context.Context, sessionID strin
 		return
 	}
 	state.sessionPrincipals[sessionID] = principal
+}
+
+// Principal returns the stable principal of the current request, or the empty
+// string when the server has no principal resolver.
+func (state *SessionState) Principal(ctx context.Context) string {
+	if state == nil {
+		return ""
+	}
+	return state.resolvePrincipal(ctx)
 }
 
 // AssertPrincipal checks that a live session belongs to the current principal.

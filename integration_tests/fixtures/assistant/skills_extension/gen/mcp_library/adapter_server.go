@@ -545,6 +545,11 @@ func (a *MCPAdapter) isAlwaysVisibleToolName(name string) bool {
 	}
 	return false
 }
+
+// isHiddenDirectToolName reports a direct tools/call to a designed tool that progressive discovery hides; dispatch rejects it as unknown.
+func (a *MCPAdapter) isHiddenDirectToolName(name string) bool {
+	return a.toolSearchEnabled() && isGeneratedToolName(name) && !a.isAlwaysVisibleToolName(name)
+}
 func validateToolSearchOptions(opts *MCPAdapterOptions) {
 	if opts == nil || opts.ToolSearch == nil {
 		return
@@ -1212,24 +1217,33 @@ func (a *MCPAdapter) handleSearchTools(ctx context.Context, p *ToolsCallPayload,
 		StructuredContent: mcpJSONFromRaw(structured),
 	})
 }
+
+// callToolProxyTarget decodes and validates call_tool arguments. Dispatch and the MCP task mode resolver share it, so both resolve the same target tool.
+func (a *MCPAdapter) callToolProxyTarget(rawArguments jsontext.Value) (toolCallProxyPayload, error) {
+	var payload toolCallProxyPayload
+	if err := decodeMCPPayloadStrict(rawArguments, &payload); err != nil {
+		return payload, mcpruntime.NewToolInputError(err, "invalid_params", "Provide {\"name\":\"tool_name\",\"arguments\":{...}} to call a discovered tool.")
+	}
+	payload.Name = strings.TrimSpace(payload.Name)
+	if payload.Name == "" {
+		return payload, mcpruntime.NewToolInputError(loom.PermanentError("invalid_params", "Missing required field: name"), "invalid_params", "Provide {\"name\":\"tool_name\",\"arguments\":{...}} to call a discovered tool.")
+	}
+	if a.isToolSearchName(payload.Name) || a.isToolCallProxyName(payload.Name) {
+		return payload, mcpruntime.NewToolInputError(loom.PermanentError("invalid_params", "call_tool cannot call synthetic tool %q", payload.Name), "invalid_params", "Call one of the real tools returned by search_tools.")
+	}
+	if !isGeneratedToolName(payload.Name) {
+		return payload, mcpruntime.NewToolInputError(loom.PermanentError("invalid_params", "unknown target tool %q", payload.Name), "invalid_params", "Call one of the real tools returned by search_tools.")
+	}
+	return payload, nil
+}
 func (a *MCPAdapter) handleCallToolProxy(ctx context.Context, p *ToolsCallPayload, stream toolCallStream) (bool, error) {
 	rawArguments, err := mcpJSONRaw(p.Arguments)
 	if err != nil {
 		return false, err
 	}
-	var payload toolCallProxyPayload
-	if err := decodeMCPPayloadStrict(rawArguments, &payload); err != nil {
-		return true, a.sendToolError(ctx, stream, p.Name, mcpruntime.NewToolInputError(err, "invalid_params", "Provide {\"name\":\"tool_name\",\"arguments\":{...}} to call a discovered tool."))
-	}
-	payload.Name = strings.TrimSpace(payload.Name)
-	if payload.Name == "" {
-		return true, a.sendToolError(ctx, stream, p.Name, mcpruntime.NewToolInputError(loom.PermanentError("invalid_params", "Missing required field: name"), "invalid_params", "Provide {\"name\":\"tool_name\",\"arguments\":{...}} to call a discovered tool."))
-	}
-	if a.isToolSearchName(payload.Name) || a.isToolCallProxyName(payload.Name) {
-		return true, a.sendToolError(ctx, stream, p.Name, mcpruntime.NewToolInputError(loom.PermanentError("invalid_params", "call_tool cannot call synthetic tool %q", payload.Name), "invalid_params", "Call one of the real tools returned by search_tools."))
-	}
-	if !isGeneratedToolName(payload.Name) {
-		return true, a.sendToolError(ctx, stream, p.Name, mcpruntime.NewToolInputError(loom.PermanentError("invalid_params", "unknown target tool %q", payload.Name), "invalid_params", "Call one of the real tools returned by search_tools."))
+	payload, err := a.callToolProxyTarget(rawArguments)
+	if err != nil {
+		return true, a.sendToolError(ctx, stream, p.Name, err)
 	}
 	arguments := payload.Arguments
 	if len(bytes.TrimSpace(arguments)) == 0 {
@@ -1311,7 +1325,7 @@ func (a *MCPAdapter) toolsCallHandler(ctx context.Context, p *ToolsCallPayload, 
 	if a.isToolCallProxyName(name) {
 		return a.handleCallToolProxy(ctx, p, stream)
 	}
-	if a.toolSearchEnabled() && isGeneratedToolName(name) && !a.isAlwaysVisibleToolName(name) {
+	if a.isHiddenDirectToolName(name) {
 		return false, loom.PermanentError("invalid_params", "Unknown tool: %s", name)
 	}
 	return a.executeRealTool(ctx, p, stream)

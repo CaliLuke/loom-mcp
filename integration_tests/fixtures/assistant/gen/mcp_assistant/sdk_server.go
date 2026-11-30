@@ -499,8 +499,10 @@ func (a *MCPAdapter) sdkHandlerContext() sdkbridge.HandlerContext {
 		Sessions:        a.sessions,
 	}
 }
-func (a *MCPAdapter) sdkToolHandler() mcpsdk.ToolHandler {
-	return sdkbridge.ToolHandler(a.sdkHandlerContext(), func(ctx context.Context, request sdkbridge.ToolRequest) (*mcpsdk.CallToolResult, error) {
+
+// sdkToolCall runs generated tool dispatch for synchronous calls and MCP task attempts.
+func (a *MCPAdapter) sdkToolCall() sdkbridge.ToolCall {
+	return func(ctx context.Context, request sdkbridge.ToolRequest) (*mcpsdk.CallToolResult, error) {
 		payload := &ToolsCallPayload{
 			Arguments: mcpJSONFromRaw(request.Arguments),
 			Name:      request.Name,
@@ -511,7 +513,10 @@ func (a *MCPAdapter) sdkToolHandler() mcpsdk.ToolHandler {
 			return nil, err
 		}
 		return sdkCallToolResult(result)
-	})
+	}
+}
+func (a *MCPAdapter) sdkToolHandler() mcpsdk.ToolHandler {
+	return sdkbridge.ToolHandler(a.sdkHandlerContext(), a.sdkToolCall())
 }
 func (a *MCPAdapter) sdkPromptHandler() mcpsdk.PromptHandler {
 	return sdkbridge.PromptHandler(a.sdkHandlerContext(), func(ctx context.Context, request sdkbridge.PromptRequest) (*mcpsdk.GetPromptResult, error) {

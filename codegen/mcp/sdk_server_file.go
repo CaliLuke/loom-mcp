@@ -47,6 +47,9 @@ func buildMCPSDKServerFile(genpkg string, svc *expr.ServiceExpr, data *AdapterDa
 	if len(data.StaticPrompts) > 0 || len(data.DynamicPrompts) > 0 {
 		sdkServerImports = append(sdkServerImports, &codegen.ImportSpec{Path: "strings"})
 	}
+	if hasTaskTools(data) {
+		sdkServerImports = append(sdkServerImports, &codegen.ImportSpec{Path: "github.com/CaliLuke/loom-mcp/v2/runtime/mcp/tasks", Name: "mcptasks"})
+	}
 	sections := []codegen.Section{
 		codegen.Header("SDK-backed MCP server for "+svc.Name+" service", pkgName, sdkServerImports),
 		sdkServerTypesSection(data),
@@ -82,6 +85,10 @@ func sdkServerTypesSection(data *AdapterData) codegen.Section {
 			g.Id("Server").Op("*").Id("mcpsdk").Dot("ServerOptions")
 			g.Id("OriginProtection").Op("*").Id("sdkbridge").Dot("OriginProtection")
 			g.Id("StreamableHTTP").Op("*").Id("sdkbridge").Dot("StreamableHTTPOptions")
+			if hasTaskTools(data) {
+				g.Comment("Tasks enables the MCP Tasks extension for ToolTask tools. Nil runs every tool synchronously and fails construction when a tool uses TaskRequired.")
+				g.Id("Tasks").Op("*").Id("mcptasks").Dot("Options")
+			}
 		})
 		stmt.Line()
 	})
@@ -108,14 +115,20 @@ func sdkServerConstructorSection(data *AdapterData) codegen.Section {
 				if len(data.StaticPrompts) > 0 || len(data.DynamicPrompts) > 0 {
 					ifg.Id("promptProvider").Op("=").Id("opts").Dot("PromptProvider")
 				}
-				ifg.Id("bridgeOptions").Op("=").Id("sdkbridge").Dot("Options").Values(jen.Dict{
+				bridgeOptionValues := jen.Dict{
 					jen.Id("RequestContext"):    jen.Id("requestContext"),
 					jen.Id("TransportObserver"): jen.Id("opts").Dot("TransportObserver"),
 					jen.Id("RuntimeCORS"):       jen.Id("opts").Dot("RuntimeCORS"),
 					jen.Id("Server"):            jen.Id("opts").Dot("Server"),
 					jen.Id("OriginProtection"):  jen.Id("opts").Dot("OriginProtection"),
 					jen.Id("StreamableHTTP"):    jen.Id("opts").Dot("StreamableHTTP"),
-				})
+				}
+				ifg.Id("bridgeOptions").Op("=").Id("sdkbridge").Dot("Options").Values(bridgeOptionValues)
+				if hasTaskTools(data) {
+					ifg.If(jen.Id("opts").Dot("Tasks").Op("!=").Nil()).Block(
+						jen.Id("bridgeOptions").Dot("Tasks").Op("=").Id("opts").Dot("Tasks").Dot("Engine"),
+					)
+				}
 			})
 			if len(data.StaticPrompts) > 0 || len(data.DynamicPrompts) > 0 {
 				g.Id("adapter").Op(":=").Id("NewMCPAdapter").Call(jen.Id("service"), jen.Id("promptProvider"), jen.Id("adapterOpts"))
@@ -144,6 +157,14 @@ func sdkServerConstructorSection(data *AdapterData) codegen.Section {
 					jen.Id("Log"):     jen.Id("adapter").Dot("log"),
 					jen.Id("Policy"):  jen.Id("adapter").Dot("resourcePolicy"),
 					jen.Id("Sources"): jen.Id("skillSources").Call(),
+				})
+			}
+			if hasTaskTools(data) {
+				config[jen.Id("Tasks")] = jen.Op("&").Id("sdkbridge").Dot("TaskBinding").Values(jen.Dict{
+					jen.Id("Mode"):        jen.Id("adapter").Dot("sdkTaskMode"),
+					jen.Id("HasRequired"): jen.Lit(hasRequiredTaskTools(data)),
+					jen.Id("Call"):        jen.Id("adapter").Dot("sdkToolCall").Call(),
+					jen.Id("Handler"):     jen.Id("adapter").Dot("sdkHandlerContext").Call(),
 				})
 			}
 			g.List(jen.Id("runtimeBridge"), jen.Id("err")).Op(":=").Id("sdkbridge").Dot("NewServer").Call(jen.Id("sdkbridge").Dot("Config").Values(config))
@@ -515,11 +536,23 @@ func sdkServerHandlerSection(data *AdapterData) codegen.Section {
 			})),
 		)
 		stmt.Line()
-		stmt.Add(sdkAdapterHandler(
-			"sdkToolHandler", "ToolHandler", "ToolHandler", "ToolRequest", "CallToolResult",
-			sdkNamedDispatchBody("ToolsCallPayload", "ToolsCall", "sdkCallToolResult")...,
-		))
+		stmt.Comment("sdkToolCall runs generated tool dispatch for synchronous calls and MCP task attempts.").Line()
+		stmt.Func().Params(jen.Id("a").Op("*").Id("MCPAdapter")).Id("sdkToolCall").Params().Id("sdkbridge").Dot("ToolCall").Block(
+			jen.Return(jen.Func().Params(
+				jen.Id("ctx").Qual("context", "Context"),
+				jen.Id("request").Id("sdkbridge").Dot("ToolRequest"),
+			).Params(jen.Op("*").Id("mcpsdk").Dot("CallToolResult"), jen.Error()).Block(
+				sdkNamedDispatchBody("ToolsCallPayload", "ToolsCall", "sdkCallToolResult")...,
+			)),
+		)
 		stmt.Line()
+		stmt.Func().Params(jen.Id("a").Op("*").Id("MCPAdapter")).Id("sdkToolHandler").Params().Id("mcpsdk").Dot("ToolHandler").Block(
+			jen.Return(jen.Id("sdkbridge").Dot("ToolHandler").Call(jen.Id("a").Dot("sdkHandlerContext").Call(), jen.Id("a").Dot("sdkToolCall").Call())),
+		)
+		stmt.Line()
+		if hasTaskTools(data) {
+			emitSDKTaskMode(stmt, data)
+		}
 		if len(data.StaticPrompts) > 0 || len(data.DynamicPrompts) > 0 {
 			stmt.Add(sdkAdapterHandler(
 				"sdkPromptHandler", "PromptHandler", "PromptHandler", "PromptRequest", "GetPromptResult",
@@ -861,5 +894,59 @@ func emitSDKHelpers(stmt *jen.Statement) {
 	stmt.Func().Id("boolPtr").Params(jen.Id("v").Bool()).Op("*").Bool().Block(
 		jen.Return(jen.Op("&").Id("v")),
 	)
+	stmt.Line()
+}
+
+// emitSDKTaskMode emits the task mode resolver. It resolves the target tool
+// with the same helpers as dispatch, so a call that dispatch would reject or
+// route elsewhere never becomes a task.
+func emitSDKTaskMode(stmt *jen.Statement, data *AdapterData) {
+	stmt.Comment("toolCallTarget returns the designed tool a tools/call executes. It is false when dispatch answers without running a designed tool.").Line()
+	stmt.Func().Params(jen.Id("a").Op("*").Id("MCPAdapter")).Id("toolCallTarget").
+		Params(jen.Id("name").String(), jen.Id("arguments").Id("jsontext").Dot("Value")).
+		Params(jen.String(), jen.Bool()).
+		BlockFunc(func(g *jen.Group) {
+			g.If(jen.Id("a").Dot("isToolSearchName").Call(jen.Id("name")).Op("||").Id("a").Dot("isHiddenDirectToolName").Call(jen.Id("name"))).Block(
+				jen.Return(jen.Lit(""), jen.False()),
+			)
+			g.If(jen.Op("!").Id("a").Dot("isToolCallProxyName").Call(jen.Id("name"))).Block(
+				jen.Return(jen.Id("name"), jen.True()),
+			)
+			g.List(jen.Id("target"), jen.Id("err")).Op(":=").Id("a").Dot("callToolProxyTarget").Call(jen.Id("arguments"))
+			g.If(jen.Id("err").Op("!=").Nil()).Block(
+				jen.Return(jen.Lit(""), jen.False()),
+			)
+			g.Return(jen.Id("target").Dot("Name"), jen.True())
+		})
+	stmt.Line()
+	stmt.Comment("sdkTaskMode reports whether a tools/call may or must run as an MCP task.").Line()
+	stmt.Func().Params(jen.Id("a").Op("*").Id("MCPAdapter")).Id("sdkTaskMode").
+		Params(jen.Id("name").String(), jen.Id("arguments").Id("jsontext").Dot("Value")).
+		Id("sdkbridge").Dot("TaskMode").
+		BlockFunc(func(g *jen.Group) {
+			g.List(jen.Id("target"), jen.Id("ok")).Op(":=").Id("a").Dot("toolCallTarget").Call(jen.Id("name"), jen.Id("arguments"))
+			g.If(jen.Op("!").Id("ok")).Block(
+				jen.Return(jen.Id("sdkbridge").Dot("TaskModeNone")),
+			)
+			g.Switch(jen.Id("target")).BlockFunc(func(cases *jen.Group) {
+				for _, mode := range []string{"optional", "required"} {
+					var names []jen.Code
+					for _, tool := range data.Tools {
+						if tool != nil && tool.TaskMode == mode {
+							names = append(names, jen.Lit(tool.Name))
+						}
+					}
+					if len(names) == 0 {
+						continue
+					}
+					constant := "TaskModeOptional"
+					if mode == "required" {
+						constant = "TaskModeRequired"
+					}
+					cases.Case(names...).Block(jen.Return(jen.Id("sdkbridge").Dot(constant)))
+				}
+			})
+			g.Return(jen.Id("sdkbridge").Dot("TaskModeNone"))
+		})
 	stmt.Line()
 }

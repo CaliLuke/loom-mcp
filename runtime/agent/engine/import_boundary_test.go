@@ -28,13 +28,32 @@ var (
 			return strings.HasPrefix(importPath, "go.temporal.io/")
 		},
 	}
+	// Selvedge adapters: the agent engine and the MCP Tasks extension engine.
 	selvedgeImportBoundary = importBoundary{
-		allowedPaths: []string{"runtime/agent/engine/selvedge/"},
+		allowedPaths: []string{"runtime/agent/engine/selvedge/", "runtime/mcp/tasks/"},
 		forbidden: func(importPath string) bool {
 			return importPath == "github.com/CaliLuke/selvedge" || strings.HasPrefix(importPath, "github.com/CaliLuke/selvedge/")
 		},
 	}
+	// Only generated servers with ToolTask tools import the Selvedge-backed
+	// task engine. The SDK bridge depends on mcpruntime.TaskEngine instead, so
+	// other MCP servers never link Selvedge.
+	mcpTasksImportBoundary = importBoundary{
+		allowedPaths: []string{"runtime/mcp/tasks/"},
+		forbidden: func(importPath string) bool {
+			return importPath == "github.com/CaliLuke/loom-mcp/v2/runtime/mcp/tasks"
+		},
+	}
 )
+
+func TestMCPTasksImportBoundary(t *testing.T) {
+	_, sourceFile, _, ok := runtime.Caller(0)
+	require.True(t, ok)
+	root := filepath.Clean(filepath.Join(filepath.Dir(sourceFile), "../../.."))
+	violations, err := mcpTasksImportBoundary.scan(root)
+	require.NoError(t, err)
+	assert.Empty(t, violations)
+}
 
 func TestTemporalImportBoundary(t *testing.T) {
 	_, sourceFile, _, ok := runtime.Caller(0)
@@ -62,6 +81,7 @@ func TestImportBoundarySourceTree(t *testing.T) {
 	}{
 		{"temporal", temporalImportBoundary, "go.temporal.io/api/common/v1"},
 		{"selvedge", selvedgeImportBoundary, "github.com/CaliLuke/selvedge"},
+		{"mcptasks", mcpTasksImportBoundary, "github.com/CaliLuke/loom-mcp/v2/runtime/mcp/tasks"},
 	} {
 		t.Run(boundary.name, func(t *testing.T) {
 			for _, location := range []struct {

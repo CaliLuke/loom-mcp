@@ -554,6 +554,14 @@ func emitGeneratedToolNameHelpers(stmt *jen.Statement, data *AdapterData) {
 			jen.Return(jen.False()),
 		)
 	stmt.Line()
+
+	stmt.Comment("isHiddenDirectToolName reports a direct tools/call to a designed tool that progressive discovery hides; dispatch rejects it as unknown.").Line()
+	stmt.Func().Params(jen.Id("a").Op("*").Id("MCPAdapter")).
+		Id("isHiddenDirectToolName").Params(jen.Id("name").String()).Bool().
+		Block(
+			jen.Return(jen.Id("a").Dot("toolSearchEnabled").Call().Op("&&").Id("isGeneratedToolName").Call(jen.Id("name")).Op("&&").Op("!").Id("a").Dot("isAlwaysVisibleToolName").Call(jen.Id("name"))),
+		)
+	stmt.Line()
 }
 
 func emitValidateToolSearchOptions(stmt *jen.Statement, data *AdapterData) {
@@ -1274,6 +1282,28 @@ func emitHandleSearchTools(stmt *jen.Statement) {
 }
 
 func emitHandleCallToolProxy(stmt *jen.Statement) {
+	stmt.Comment("callToolProxyTarget decodes and validates call_tool arguments. Dispatch and the MCP task mode resolver share it, so both resolve the same target tool.").Line()
+	stmt.Func().Params(jen.Id("a").Op("*").Id("MCPAdapter")).
+		Id("callToolProxyTarget").Params(jen.Id("rawArguments").Id("jsontext").Dot("Value")).
+		Params(jen.Id("toolCallProxyPayload"), jen.Error()).
+		BlockFunc(func(g *jen.Group) {
+			g.Var().Id("payload").Id("toolCallProxyPayload")
+			g.If(jen.Id("err").Op(":=").Id("decodeMCPPayloadStrict").Call(jen.Id("rawArguments"), jen.Op("&").Id("payload")), jen.Id("err").Op("!=").Nil()).Block(
+				jen.Return(jen.Id("payload"), jen.Id("mcpruntime").Dot("NewToolInputError").Call(jen.Id("err"), jen.Lit("invalid_params"), jen.Lit(`Provide {"name":"tool_name","arguments":{...}} to call a discovered tool.`))),
+			)
+			g.Id("payload").Dot("Name").Op("=").Qual("strings", "TrimSpace").Call(jen.Id("payload").Dot("Name"))
+			g.If(jen.Id("payload").Dot("Name").Op("==").Lit("")).Block(
+				jen.Return(jen.Id("payload"), jen.Id("mcpruntime").Dot("NewToolInputError").Call(jen.Id("loom").Dot("PermanentError").Call(jen.Lit("invalid_params"), jen.Lit("Missing required field: name")), jen.Lit("invalid_params"), jen.Lit(`Provide {"name":"tool_name","arguments":{...}} to call a discovered tool.`))),
+			)
+			g.If(jen.Id("a").Dot("isToolSearchName").Call(jen.Id("payload").Dot("Name")).Op("||").Id("a").Dot("isToolCallProxyName").Call(jen.Id("payload").Dot("Name"))).Block(
+				jen.Return(jen.Id("payload"), jen.Id("mcpruntime").Dot("NewToolInputError").Call(jen.Id("loom").Dot("PermanentError").Call(jen.Lit("invalid_params"), jen.Lit("call_tool cannot call synthetic tool %q"), jen.Id("payload").Dot("Name")), jen.Lit("invalid_params"), jen.Lit("Call one of the real tools returned by search_tools."))),
+			)
+			g.If(jen.Op("!").Id("isGeneratedToolName").Call(jen.Id("payload").Dot("Name"))).Block(
+				jen.Return(jen.Id("payload"), jen.Id("mcpruntime").Dot("NewToolInputError").Call(jen.Id("loom").Dot("PermanentError").Call(jen.Lit("invalid_params"), jen.Lit("unknown target tool %q"), jen.Id("payload").Dot("Name")), jen.Lit("invalid_params"), jen.Lit("Call one of the real tools returned by search_tools."))),
+			)
+			g.Return(jen.Id("payload"), jen.Nil())
+		})
+	stmt.Line()
 	stmt.Func().Params(jen.Id("a").Op("*").Id("MCPAdapter")).
 		Id("handleCallToolProxy").Params(
 		jen.Id("ctx").Qual("context", "Context"),
@@ -1283,19 +1313,9 @@ func emitHandleCallToolProxy(stmt *jen.Statement) {
 		BlockFunc(func(g *jen.Group) {
 			g.List(jen.Id("rawArguments"), jen.Id("err")).Op(":=").Id("mcpJSONRaw").Call(jen.Id("p").Dot("Arguments"))
 			g.If(jen.Id("err").Op("!=").Nil()).Block(jen.Return(jen.False(), jen.Id("err")))
-			g.Var().Id("payload").Id("toolCallProxyPayload")
-			g.If(jen.Id("err").Op(":=").Id("decodeMCPPayloadStrict").Call(jen.Id("rawArguments"), jen.Op("&").Id("payload")), jen.Id("err").Op("!=").Nil()).Block(
-				jen.Return(jen.True(), jen.Id("a").Dot("sendToolError").Call(jen.Id("ctx"), jen.Id("stream"), jen.Id("p").Dot("Name"), jen.Id("mcpruntime").Dot("NewToolInputError").Call(jen.Id("err"), jen.Lit("invalid_params"), jen.Lit(`Provide {"name":"tool_name","arguments":{...}} to call a discovered tool.`)))),
-			)
-			g.Id("payload").Dot("Name").Op("=").Qual("strings", "TrimSpace").Call(jen.Id("payload").Dot("Name"))
-			g.If(jen.Id("payload").Dot("Name").Op("==").Lit("")).Block(
-				jen.Return(jen.True(), jen.Id("a").Dot("sendToolError").Call(jen.Id("ctx"), jen.Id("stream"), jen.Id("p").Dot("Name"), jen.Id("mcpruntime").Dot("NewToolInputError").Call(jen.Id("loom").Dot("PermanentError").Call(jen.Lit("invalid_params"), jen.Lit("Missing required field: name")), jen.Lit("invalid_params"), jen.Lit(`Provide {"name":"tool_name","arguments":{...}} to call a discovered tool.`)))),
-			)
-			g.If(jen.Id("a").Dot("isToolSearchName").Call(jen.Id("payload").Dot("Name")).Op("||").Id("a").Dot("isToolCallProxyName").Call(jen.Id("payload").Dot("Name"))).Block(
-				jen.Return(jen.True(), jen.Id("a").Dot("sendToolError").Call(jen.Id("ctx"), jen.Id("stream"), jen.Id("p").Dot("Name"), jen.Id("mcpruntime").Dot("NewToolInputError").Call(jen.Id("loom").Dot("PermanentError").Call(jen.Lit("invalid_params"), jen.Lit("call_tool cannot call synthetic tool %q"), jen.Id("payload").Dot("Name")), jen.Lit("invalid_params"), jen.Lit("Call one of the real tools returned by search_tools.")))),
-			)
-			g.If(jen.Op("!").Id("isGeneratedToolName").Call(jen.Id("payload").Dot("Name"))).Block(
-				jen.Return(jen.True(), jen.Id("a").Dot("sendToolError").Call(jen.Id("ctx"), jen.Id("stream"), jen.Id("p").Dot("Name"), jen.Id("mcpruntime").Dot("NewToolInputError").Call(jen.Id("loom").Dot("PermanentError").Call(jen.Lit("invalid_params"), jen.Lit("unknown target tool %q"), jen.Id("payload").Dot("Name")), jen.Lit("invalid_params"), jen.Lit("Call one of the real tools returned by search_tools.")))),
+			g.List(jen.Id("payload"), jen.Id("err")).Op(":=").Id("a").Dot("callToolProxyTarget").Call(jen.Id("rawArguments"))
+			g.If(jen.Id("err").Op("!=").Nil()).Block(
+				jen.Return(jen.True(), jen.Id("a").Dot("sendToolError").Call(jen.Id("ctx"), jen.Id("stream"), jen.Id("p").Dot("Name"), jen.Id("err"))),
 			)
 			g.Id("arguments").Op(":=").Id("payload").Dot("Arguments")
 			g.If(jen.Len(jen.Qual("bytes", "TrimSpace").Call(jen.Id("arguments"))).Op("==").Lit(0)).Block(
@@ -1467,7 +1487,7 @@ func emitToolsCallHandler(stmt *jen.Statement, data *AdapterData) {
 			g.If(jen.Id("a").Dot("isToolCallProxyName").Call(jen.Id("name"))).Block(
 				jen.Return(jen.Id("a").Dot("handleCallToolProxy").Call(jen.Id("ctx"), jen.Id("p"), jen.Id("stream"))),
 			)
-			g.If(jen.Id("a").Dot("toolSearchEnabled").Call().Op("&&").Id("isGeneratedToolName").Call(jen.Id("name")).Op("&&").Op("!").Id("a").Dot("isAlwaysVisibleToolName").Call(jen.Id("name"))).Block(
+			g.If(jen.Id("a").Dot("isHiddenDirectToolName").Call(jen.Id("name"))).Block(
 				jen.Return(jen.False(), jen.Id("loom").Dot("PermanentError").Call(jen.Lit("invalid_params"), jen.Lit("Unknown tool: %s"), jen.Id("name"))),
 			)
 			g.Return(jen.Id("a").Dot("executeRealTool").Call(jen.Id("ctx"), jen.Id("p"), jen.Id("stream")))

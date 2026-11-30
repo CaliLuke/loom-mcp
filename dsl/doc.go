@@ -174,6 +174,8 @@
 //   - [ServerIcons] attaches implementation icons to an MCP server
 //   - [ToolIcons] attaches icon metadata to an MCP tool
 //   - [ToolTitle] sets the MCP tool display title
+//   - [ToolTask] lets an MCP tool run as an MCP Tasks extension task
+//   - [TaskRequired] requires the tasks extension for a [ToolTask] tool
 //   - [ToolDiscoveryCategory] sets the progressive discovery category
 //   - [ToolDiscoveryTags] sets progressive discovery tags
 //   - [ToolDiscoveryKeywords] sets progressive discovery keywords

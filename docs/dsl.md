@@ -511,6 +511,8 @@ disables tools for the replacement turn.
 | `SkillDirectory(root)`                        | Option for `MCP`, or inside `Service`        | Serves child skill directories through the MCP Skills extension. Each `SKILL.md` uses the Agent Skills format and its `name` equals the directory name |
 | `Tool(name, description)`                     | Inside `Method` (with MCP enabled)           | Marks method as MCP tool                                                                                                          |
 | `ToolIcons(icons...)`                         | Option for method-level `Tool`               | Sets tool icons for `tools/list`                                                                                                  |
+| `ToolTask(opts...)`                           | Option for method-level `Tool`               | Lets opted-in clients run the tool as an MCP Tasks extension task; see [Tasks extension](mcp_sdk_server.md#tasks-extension)      |
+| `TaskRequired()`                              | Option for `ToolTask`                        | Rejects clients that did not declare the tasks extension with `-32021` instead of running synchronously                          |
 | `Resource(name, uri, mime, opts...)`          | Inside `Method`                              | Marks method as MCP resource provider                                                                                             |
 | `ResourceIcons(icons...)`                     | Option for `Resource` or `WatchableResource` | Sets resource icons for `resources/list`                                                                                          |
 | `WatchableResource(name, uri, mime, opts...)` | Inside `Method`                              | MCP resource with subscription support                                                                                            |
@@ -1787,6 +1789,7 @@ handling.
 | `Tool(name, desc)` in Method | `tools/list`, `tools/call`                             |
 | `Resource(name, uri, mime)`  | `resources/list`, `resources/read`                     |
 | `SkillDirectory(root)`       | Skills extension: `skills/list`, `skills/get`, `resources/directory/read`, `skill://` reads |
+| `ToolTask(...)` on a `Tool`  | Tasks extension: task results from `tools/call`, `tasks/get`, `tasks/update`, `tasks/cancel` |
 | `WatchableResource(...)`     | Resources with `resources/subscribe`                   |
 | `StaticPrompt(...)`          | `prompts/list`, `prompts/get` (static)                 |
 | `RuntimePrompt(...)`         | Generated `RegisterRuntimePrompts(*prompt.Registry)`   |

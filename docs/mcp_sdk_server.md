@@ -200,6 +200,7 @@ can land without weakening the generated adapter contract.
 | `OriginProtection` | no | Bridge-owned `*sdkbridge.OriginProtection` settings. The settings contain trusted origins and an optional deny handler. The bridge creates the safe default when nil. |
 | `StreamableHTTP` | no | Bridge-owned `*sdkbridge.StreamableHTTPOptions` containing supported official SDK transport settings. The type excludes the deprecated SDK origin field. |
 | `Server` | no | `*mcpsdk.ServerOptions` passed to the official SDK. Loom installs its generated completion handler when required; the SDK infers registered capabilities. |
+| `Tasks` | for `TaskRequired` tools | `*mcptasks.Options` from `runtime/mcp/tasks`. It enables the MCP Tasks extension for `ToolTask` tools. Generated only for services with `ToolTask` tools. See [Tasks extension](#tasks-extension). |
 
 ### Streamable HTTP options
 
@@ -593,6 +594,133 @@ MCP `2026-07-28` deprecates sampling and roots. Loom does not expose the
 deprecation-window `sampling/createMessage` or `roots/list` compatibility APIs;
 servers should call model providers directly and accept paths through tool
 parameters, resource URIs, or configuration.
+
+## Tasks extension
+
+Loom implements the MCP Tasks extension (`io.modelcontextprotocol/tasks`,
+SEP-2663, schema `2026-07-28`) for tools declared with `ToolTask()`. A task
+lets a client start a long tool call, disconnect, and collect the result
+later with `tasks/get`.
+
+### Enable tasks
+
+Declare the tool in the design:
+
+```go
+Method("export_report", func() {
+    Payload(ExportRequest)
+    Result(ExportResult)
+    Tool("export_report", "Export a large report", ToolTask())
+})
+```
+
+Then give the generated server a Selvedge application. Selvedge stores the
+task state in SQLite or PostgreSQL and runs the tool attempts:
+
+```go
+app := selvedge.NewApp(selvedge.WithDatabase(databaseURL))
+server, err := mcpjobs.NewSDKServer(service, &mcpjobs.SDKServerOptions{
+    RequestStateKey: requestStateKey, // needed when task tools elicit input
+    Tasks: &mcptasks.Options{
+        App:          app,
+        TTL:          24 * time.Hour,
+        PollInterval: 2 * time.Second,
+        AttemptContext: func(ctx context.Context, owner string) (context.Context, error) {
+            return withUser(ctx, owner), nil
+        },
+    },
+})
+if err != nil {
+    return err
+}
+if err := app.Start(ctx); err != nil {
+    return err
+}
+```
+
+`NewSDKServer` registers one Selvedge workflow and one activity named after
+the MCP implementation name. The App can start before or after construction.
+Replicas that serve one endpoint must use the same database, implementation
+name and `RequestStateKey`; then any replica can answer for any task.
+
+If `Tasks` is nil, the server does not advertise the extension and runs
+`ToolTask()` tools synchronously. A design that uses `TaskRequired()` fails
+construction without `Tasks`. Only services with `ToolTask` tools import
+`runtime/mcp/tasks`; other generated servers do not link Selvedge.
+
+### Wire behavior
+
+- `server/discover` advertises `capabilities.extensions["io.modelcontextprotocol/tasks"]: {}`.
+- A client opts in per request with
+  `_meta["io.modelcontextprotocol/clientCapabilities"].extensions["io.modelcontextprotocol/tasks"]`.
+  The extension applies only to protocol `2026-07-28` requests.
+- Calls through the progressive-discovery `call_tool` proxy resolve to the
+  proxied tool with the same rules as dispatch. A direct call to a tool that
+  progressive discovery hides is rejected as unknown and never creates a task.
+- `tools/call` for a `ToolTask` tool from an opted-in client returns
+  `CreateTaskResult` (`resultType: "task"`) with `taskId`, `status: "working"`,
+  `createdAt`, `lastUpdatedAt`, `ttlMs` and `pollIntervalMs`. The task is
+  committed before the response is sent.
+- A client that did not opt in receives a normal `CallToolResult`. For a
+  `TaskRequired()` tool it receives JSON-RPC error `-32021` with
+  `data.requiredCapabilities.extensions["io.modelcontextprotocol/tasks"] = {}`.
+- Tools without `ToolTask()` never return tasks. A call that carries
+  multi-round-trip retry fields (`inputResponses`, `requestState`) is a retry
+  of a synchronous call and stays synchronous. For a `TaskRequired()` tool
+  from an opted-in client it fails with `-32602`, because that tool never
+  runs synchronously; without opt-in it fails with `-32021` as above.
+- `tasks/get` returns the task with `resultType: "complete"`. A `completed`
+  task carries `result` (the `CallToolResult`, including tool results with
+  `isError: true`). A `failed` task carries `error` (a JSON-RPC error object)
+  and `statusMessage`. An `input_required` task carries `inputRequests`.
+- `tasks/update` delivers `inputResponses` for the outstanding requests and
+  ignores other keys. A response with an invalid elicitation shape fails the
+  `tasks/update` call with `-32602`; the task keeps waiting.
+- `tasks/cancel` is cooperative. A waiting task is cancelled at once. A running
+  attempt sees its context cancelled; if the attempt already stored its
+  outcome, that outcome stays. A terminal task only acknowledges.
+- Unknown, expired and other principals' task IDs return `-32602`. Requests
+  to `tasks/*` without the extension declaration, or under a protocol older
+  than `2026-07-28`, return `-32021`.
+- `tasks/list` does not exist. The server does not send `notifications/tasks`
+  yet: the pinned MCP Go SDK owns `subscriptions/listen`, drops the requested
+  `taskIds`, and has no API to send a custom notification on a listen stream.
+  Clients poll `tasks/get` at `pollIntervalMs`, which the extension allows.
+  Upstream support is tracked in
+  [modelcontextprotocol/go-sdk#1559](https://github.com/modelcontextprotocol/go-sdk/issues/1559).
+
+### Execution semantics
+
+A task runs the same generated dispatch as a synchronous call, including
+tool call interceptors and argument validation. Attempts run on Selvedge
+activity workers without the original HTTP request, so `RequestContext`
+does not run for them. `AttemptContext` rebuilds the application context
+from the owner principal. Set it whenever `SessionPrincipal`, `RequestContext`
+or authentication middleware puts identity in the context: without it, the
+tool runs with no identity. An error from `AttemptContext` fails the task. It
+maps like a synchronous tool error: typed Loom errors keep their JSON-RPC
+code, and other errors become `-32603`.
+
+Elicitation inside a task uses the multi-round-trip contract described in
+[Elicitation](#elicitation). Each `mcpruntime.Elicit` call that has no stored
+answer moves the task to `input_required`. The answer from `tasks/update`
+starts a new attempt that re-enters the implementation from the start, so
+the same retry-safety rules apply. A worker crash or lost lease also re-runs
+the current attempt. Protect non-idempotent effects with stable idempotency
+keys.
+
+The task owner is the session principal: `MCPAdapterOptions.SessionPrincipal`,
+or the SDK bearer token user ID. Every `tasks/*` request is checked against
+it. Without a principal, task IDs (128 random bits) act as bearer tokens.
+
+`TTL` counts from creation. Zero means no expiry (`ttlMs: null`). After the
+TTL, `tasks/*` report the task as not found and a task waiting for input
+stops waiting. Selvedge keeps the workflow rows; remove them with your
+Selvedge retention process. `PollInterval` defaults to one second.
+
+Streaming tools cannot use `ToolTask()`: a task has no request stream for
+intermediate results. The lifecycle rules are modelled in
+[`docs/formal/MCPTasks.tla`](formal/MCPTasks.md).
 
 ## Progress Notifications
 

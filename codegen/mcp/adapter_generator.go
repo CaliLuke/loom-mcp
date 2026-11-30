@@ -153,6 +153,9 @@ type (
 		// Projected is non-nil when this adapter comes from an agent toolset
 		// projected into MCP instead of a method-level MCP Tool declaration.
 		Projected *ProjectedToolAdapter
+		// TaskMode is empty for synchronous tools, or the sdkbridge task mode
+		// name ("optional" or "required") for ToolTask tools.
+		TaskMode string
 	}
 
 	// ProjectedToolAdapter carries ownership data for method-backed toolset
@@ -557,6 +560,7 @@ func (g *adapterGenerator) buildToolAdapter(tool *mcpexpr.ToolExpr) (*ToolAdapte
 		HasPayload:         hasNonEmptyPayload(tool.Method.Payload),
 		HasResult:          tool.Method.Result != nil,
 		IsStreaming:        tool.Method.Stream == expr.ServerStreamKind,
+		TaskMode:           toolTaskMode(tool.Task),
 	}
 	g.populateToolStreamingData(adapter, tool)
 	if err := g.populateToolPayloadData(adapter, tool); err != nil {
@@ -880,4 +884,36 @@ func (g *adapterGenerator) getTypeReference(attr *expr.AttributeExpr) string {
 	}
 	// For composites and service-local user types, qualify nested refs with service alias.
 	return g.scope.GoFullTypeRef(attr, svcAlias)
+}
+
+// toolTaskMode returns the generated task mode name for a tool task expression.
+func toolTaskMode(task *mcpexpr.ToolTaskExpr) string {
+	switch {
+	case task == nil:
+		return ""
+	case task.Required:
+		return "required"
+	default:
+		return "optional"
+	}
+}
+
+// hasTaskTools reports whether any designed tool can run as an MCP task.
+func hasTaskTools(data *AdapterData) bool {
+	for _, tool := range data.Tools {
+		if tool != nil && tool.TaskMode != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// hasRequiredTaskTools reports whether any designed tool requires the tasks extension.
+func hasRequiredTaskTools(data *AdapterData) bool {
+	for _, tool := range data.Tools {
+		if tool != nil && tool.TaskMode == "required" {
+			return true
+		}
+	}
+	return false
 }

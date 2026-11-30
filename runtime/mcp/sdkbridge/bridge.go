@@ -31,7 +31,9 @@ type Config struct {
 	CompletionHandler    func(context.Context, *mcpsdk.CompleteRequest) (*mcpsdk.CompleteResult, error)
 	WatchableResource    func(string) bool
 	// Skills enables the MCP Skills extension when set.
-	Skills   *SkillsConfig
+	Skills *SkillsConfig
+	// Tasks describes task-capable tools. Nil means every tool is synchronous.
+	Tasks    *TaskBinding
 	Sessions *SessionState
 	Options  Options
 }
@@ -71,6 +73,9 @@ type Options struct {
 	Server            *mcpsdk.ServerOptions
 	StreamableHTTP    *StreamableHTTPOptions
 	OriginProtection  *OriginProtection
+	// Tasks builds the task engine that enables the MCP Tasks extension for
+	// tools whose binding has a task mode. Nil runs every tool synchronously.
+	Tasks TaskEngineFactory
 }
 
 // ToolBinding pairs a generated SDK descriptor with its typed handler.
@@ -146,11 +151,22 @@ func newSDKServer(config Config) (*mcpsdk.Server, error) {
 	if config.Skills != nil {
 		serverOptions.Capabilities = skillsCapabilities(serverOptions.Capabilities)
 	}
+	if config.Tasks != nil && config.Options.Tasks != nil {
+		advertiseTasks(serverOptions)
+	}
 	server := mcpsdk.NewServer(&config.Implementation, serverOptions)
-	server.AddReceivingMiddleware(
+	middleware := []mcpsdk.Middleware{
 		jsonRPCErrorMiddleware,
 		requestContextMiddleware(config.Options.RequestContext, config.Sessions),
-	)
+	}
+	tasks, err := newTasksServer(server, config)
+	if err != nil {
+		return nil, err
+	}
+	if tasks != nil {
+		middleware = append(middleware, tasks.middleware)
+	}
+	server.AddReceivingMiddleware(middleware...)
 	if err := addSkillsExtension(server, config.Skills, serverOptions.PageSize); err != nil {
 		return nil, err
 	}

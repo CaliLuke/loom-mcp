@@ -706,6 +706,16 @@ including during response reads. See `docs/embeddings.md`.
   `ToolsetRegistration` built from the same `MCPAdapter`. Its compact specs,
   search, visibility, interceptors, and method/projected dispatch must match
   public MCP behavior without initialization, sessions, JSON-RPC, or HTTP.
+- MCP Tasks extension (SEP-2663): `ToolTask()` on a method-level `Tool` lets
+  opted-in clients get a durable task; `TaskRequired()` returns `-32021` to
+  clients without the extension. `SDKServerOptions.Tasks` takes a
+  `runtime/mcp/tasks.Options` with a Selvedge `App`; it is the only durable
+  owner of task state. `sdkbridge` depends only on `mcpruntime.TaskEngine`, so
+  servers without task tools never link Selvedge. Attempts re-run the tool like
+  MRTR retries and need `AttemptContext` to restore identity. Keep
+  `docs/formal/MCPTasks.tla` and the `integration_tests/fixtures/assistant/tasks`
+  conformance suite in step with any lifecycle change. `notifications/tasks` is
+  not available until the MCP Go SDK supports task subscriptions.
 - Generated SDK-backed MCP servers expose prompt argument completion for
   enum-backed dynamic prompt arguments and place runtime client-feature
   adapters in request contexts so service code can call `runtime/mcp.Elicit`

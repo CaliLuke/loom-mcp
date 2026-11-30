@@ -357,6 +357,44 @@ func ToolTitle(title string) func(*exprmcp.ToolExpr) {
 	}
 }
 
+// ToolTaskOption configures MCP Tasks extension execution for a tool.
+type ToolTaskOption func(*exprmcp.ToolTaskExpr)
+
+// ToolTask lets a method-level MCP tool run as an MCP Tasks extension task
+// (io.modelcontextprotocol/tasks). A client that declares the extension in a
+// tools/call request receives a durable task and polls it with tasks/get. A
+// client that does not declare it receives a synchronous result, unless
+// TaskRequired is set. The generated server advertises the extension only when
+// SDKServerOptions.Tasks is configured.
+//
+// Example:
+//
+//	Method("export_report", func() {
+//	    Payload(ExportRequest)
+//	    Result(ExportResult)
+//	    Tool("export_report", "Export a large report", ToolTask())
+//	})
+func ToolTask(opts ...ToolTaskOption) func(*exprmcp.ToolExpr) {
+	return func(tool *exprmcp.ToolExpr) {
+		task := &exprmcp.ToolTaskExpr{}
+		for _, opt := range opts {
+			if opt != nil {
+				opt(task)
+			}
+		}
+		tool.Task = task
+	}
+}
+
+// TaskRequired makes a ToolTask tool reject calls from clients that did not
+// declare the tasks extension. Those calls fail with JSON-RPC error -32021
+// (missing required client capability) instead of running synchronously.
+func TaskRequired() ToolTaskOption {
+	return func(task *exprmcp.ToolTaskExpr) {
+		task.Required = true
+	}
+}
+
 // ToolDiscoveryCategory sets the MCP tool progressive discovery category.
 func ToolDiscoveryCategory(category string) func(*exprmcp.ToolExpr) {
 	return func(tool *exprmcp.ToolExpr) {
