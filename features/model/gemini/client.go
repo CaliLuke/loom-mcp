@@ -165,14 +165,15 @@ func New(opts Options) (*Client, error) {
 	}, nil
 }
 
-// NewFromAPIKey constructs a Gemini API client using the official Gen AI SDK.
+// NewFromAPIKey constructs a Gemini Developer API client using v1beta.
 func NewFromAPIKey(apiKey, defaultModel string) (*Client, error) {
 	if apiKey == "" {
 		return nil, errors.New("api key is required")
 	}
 	client, err := genai.NewClient(context.Background(), &genai.ClientConfig{
-		APIKey:  apiKey,
-		Backend: genai.BackendGeminiAPI,
+		APIKey:      apiKey,
+		Backend:     genai.BackendGeminiAPI,
+		HTTPOptions: genai.HTTPOptions{APIVersion: "v1beta"},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("gemini client init: %w", err)

@@ -17,12 +17,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CaliLuke/go-redis/v9"
 	genregistry "github.com/CaliLuke/loom-mcp/v2/registry/gen/registry"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/toolregistry"
 	"github.com/CaliLuke/loom/pulse/rmap"
 	"github.com/CaliLuke/loom/pulse/streaming"
 	streamopts "github.com/CaliLuke/loom/pulse/streaming/options"
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
@@ -1172,7 +1172,7 @@ func runRegistryTests(m *testing.M) (code int) {
 	var err error
 	testRedisContainer, err = testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		ContainerRequest: testcontainers.ContainerRequest{
-			Image:        "redis:8.10.3-alpine",
+			Image:        "redis:8.12.0-alpine",
 			ExposedPorts: []string{"6379/tcp"},
 			WaitingFor: wait.ForAll(
 				wait.ForLog("Ready to accept connections"),

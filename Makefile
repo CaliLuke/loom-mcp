@@ -47,7 +47,7 @@ GOLANGCI_LINT := $(shell command -v golangci-lint 2>/dev/null)
 GOLANGCI_LINT_CACHE ?= $(CURDIR)/.cache/golangci-lint
 export GOLANGCI_LINT_CACHE
 STATICCHECK_VERSION ?= v0.8.2
-STATICCHECK_TOOLS_VERSION ?= v0.52.0
+STATICCHECK_TOOLS_VERSION ?= v0.53.0
 STATICCHECK_CHECKS ?= all,-S*,-ST*,-QF*
 PROTOC := $(shell command -v protoc 2>/dev/null)
 PROTOC_VERSION ?= 36.2
@@ -389,7 +389,6 @@ update-mcp-go-sdk:
 	cd ./integration_tests/fixtures/agent_features && GOWORK=off $(GO) get github.com/modelcontextprotocol/go-sdk@$(MCP_GO_SDK_VERSION)
 	cd ./integration_tests/fixtures/sdkbridge_consumer && GOWORK=off $(GO) get github.com/modelcontextprotocol/go-sdk@$(MCP_GO_SDK_VERSION)
 	cd ./quickstart && GOWORK=off $(GO) get github.com/modelcontextprotocol/go-sdk@$(MCP_GO_SDK_VERSION)
-	$(GO) work edit -replace github.com/modelcontextprotocol/go-sdk=github.com/modelcontextprotocol/go-sdk@$(MCP_GO_SDK_VERSION)
 	$(GO) mod tidy
 	cd ./integration_tests/fixtures/assistant && $(GO) mod tidy
 	cd ./integration_tests/fixtures/longrun && $(GO) mod tidy

@@ -1,5 +1,5 @@
 {
-  "loom_version": "v1.12.0",
+  "loom_version": "v1.13.0",
   "design_package": "example.com/assistant/skills_extension/design",
   "design_digest": "b6dff07762868bd421b0f9c98958a41c99ace92c563698e70b41e76332d712f2"
 }

@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CaliLuke/go-redis/v9"
 	mockpulse "github.com/CaliLuke/loom-mcp/v2/features/stream/pulse/clients/pulse/mocks"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/toolregistry"
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

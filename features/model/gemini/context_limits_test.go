@@ -40,7 +40,7 @@ func TestContextLimitsRecordedAPIAndCache(t *testing.T) {
 		assert.NoError(t, writeErr)
 	}))
 	t.Cleanup(server.Close)
-	api, err := genai.NewClient(context.Background(), &genai.ClientConfig{APIKey: "test", Backend: genai.BackendGeminiAPI, HTTPOptions: genai.HTTPOptions{BaseURL: server.URL}})
+	api, err := genai.NewClient(context.Background(), &genai.ClientConfig{APIKey: "test", Backend: genai.BackendGeminiAPI, HTTPOptions: genai.HTTPOptions{BaseURL: server.URL, APIVersion: "v1beta"}})
 	require.NoError(t, err)
 	c, err := geminimodel.New(geminimodel.Options{Client: api.Models, DefaultModel: "gemini-2.5-flash", MaxTokens: 128})
 	require.NoError(t, err)
@@ -56,6 +56,26 @@ func TestContextLimitsRecordedAPIAndCache(t *testing.T) {
 		})
 	}
 	group.Wait()
+	assert.Equal(t, int32(1), calls.Load())
+}
+
+func TestNewFromAPIKeyUsesBetaModelsEndpoint(t *testing.T) {
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		assert.Equal(t, "/v1beta/models/gemini-flash-latest", r.URL.Path)
+		w.Header().Set("Content-Type", "application/json")
+		_, err := w.Write([]byte(`{"inputTokenLimit":1000,"outputTokenLimit":100}`))
+		assert.NoError(t, err)
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv("GOOGLE_GEMINI_BASE_URL", server.URL)
+	t.Setenv("GOOGLE_GENAI_API_VERSION", "")
+
+	client, err := geminimodel.NewFromAPIKey("test", "gemini-flash-latest")
+	require.NoError(t, err)
+	_, _, known := client.ContextLimits(t.Context(), &model.Request{})
+	assert.True(t, known)
 	assert.Equal(t, int32(1), calls.Load())
 }
 

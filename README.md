@@ -39,21 +39,22 @@ the same endpoint must share that key. There is no v1 compatibility shim.
 
 This repo currently targets:
 
-- `github.com/CaliLuke/loom v1.12.0`
+- `github.com/CaliLuke/loom v1.13.0`
 - `github.com/modelcontextprotocol/go-sdk v1.9.0`
 - Go `1.27.4` or later
 
 The dependency baseline uses current stable releases, including MongoDB `9.0.8-resolute`,
-Redis `8.10.3`, the MongoDB Go driver `v2.10.0`, and OpenAI Go SDK `v3.99.0`. See [dependency policy](docs/dependencies.md) for
-version verification and the explicit unreleased pins.
+Redis `8.12.0`, the MongoDB Go driver `v2.10.1`, and OpenAI Go SDK `v3.111.0`.
+See the [dependency policy](docs/dependencies.md) for the full baseline and upgrade notes.
 
-The workspace-level `go.work` file centralizes local multi-module overrides for dependencies that must stay in sync across the root module and integration fixtures.
-Use `make update-mcp-go-sdk MCP_GO_SDK_VERSION=vX.Y.Z` when bumping the MCP Go SDK.
+The Go workspace links the root module with the assistant, agent-features, and
+longrun fixtures. Use `make update-mcp-go-sdk MCP_GO_SDK_VERSION=vX.Y.Z` to
+update the SDK requirements across the repository.
 
 The standard CLI for generation is:
 
 ```bash
-go install github.com/CaliLuke/loom/cmd/loom@v1.12.0
+go install github.com/CaliLuke/loom/cmd/loom@v1.13.0
 ```
 
 ## Working in this repo

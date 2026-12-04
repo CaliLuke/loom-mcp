@@ -48,7 +48,7 @@ Current fields:
 
 | Field | Contract |
 | --- | --- |
-| `Redis` | Required Redis client used by Pulse |
+| `Redis` | Required `*redis.Client` from `github.com/redis/go-redis/v9` |
 | `Name` | Cluster/resource namespace; defaults to `registry` |
 | `Logger` | Optional health-tracker logger |
 | `PingInterval` | Optional positive override; default is 10 seconds |

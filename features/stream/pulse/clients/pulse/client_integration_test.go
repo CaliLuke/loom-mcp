@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CaliLuke/go-redis/v9"
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
@@ -228,7 +228,7 @@ func startRedisContainer(t *testing.T, ctx context.Context) (*redis.Client, test
 		t.Skipf("set %s=1 to run Docker-backed Pulse contracts", runDockerIntegrationEnv)
 	}
 	req := testcontainers.ContainerRequest{
-		Image:        "redis:8.10.3-alpine",
+		Image:        "redis:8.12.0-alpine",
 		ExposedPorts: []string{"6379/tcp"},
 		WaitingFor:   wait.ForLog("Ready to accept connections"),
 	}

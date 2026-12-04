@@ -5,26 +5,26 @@ and MongoDB and Redis server releases. Resolve versions from module metadata,
 upstream release tags, and the Docker official-images manifests. Pin concrete
 versions and verify upgrades with the full framework and Docker test suites.
 
-Dependency baseline for the 2026-11-15 refresh:
+Dependency baseline for the 2026-12-03 refresh:
 
 | Dependency | Version |
 | --- | --- |
 | Go | 1.27.4 |
 | Selvedge | v0.8.1 (verified 2026-11-08) |
-| Loom | v1.12.0 |
+| Loom | v1.13.0 |
 | MCP Go SDK | v1.9.0 (verified 2026-11-30) |
-| MongoDB server / Go driver | 9.0.8-resolute / v2.10.0 |
-| Redis server / Go client | 8.10.3 / CaliLuke/go-redis v9.23.1-0.20261105165422-21c4e561f514 (client verified 2026-11-08) |
-| OpenAI Go SDK | v3.99.0 |
+| MongoDB server / Go driver | 9.0.8-resolute / v2.10.1 |
+| Redis server / Go client | 8.12.0 / github.com/redis/go-redis/v9 v9.24.1 |
+| OpenAI Go SDK | v3.111.0 |
 | Anthropic Go SDK | v1.84.0 (verified 2026-10-20) |
-| Google GenAI | v1.77.0 (verified 2026-11-08) |
-| Bedrock Runtime / AWS core / Smithy | v1.63.13 / v1.48.0 / v1.28.9 |
-| Google auth / OAuth2 | v0.24.4 / v0.38.0 |
-| OpenTelemetry | v1.47.0 |
+| Google GenAI | v1.80.0 |
+| Bedrock Runtime / AWS core / Smithy | v1.64.3 / v1.49.0 / v1.28.13 |
+| Google auth / OAuth2 | v0.24.5 / v0.38.0 |
+| OpenTelemetry | v1.48.0 |
 | golangci-lint | v2.15.0 |
-| Staticcheck / x/tools | v0.8.2 / v0.52.0 |
-| Temporal SDK / API | v1.51.0 / v1.64.3 |
-| SQLite / libc | v1.62.0 / v1.81.2 |
+| Staticcheck / x/tools | v0.8.2 / v0.53.0 |
+| Temporal SDK / API | v1.52.0 / v1.64.4 |
+| SQLite / libc | v1.64.0 / v1.82.14 |
 | Testcontainers | v0.45.0 |
 | PostgreSQL conformance image / pgx | 18.7-alpine / v5.13.0 |
 
@@ -32,6 +32,11 @@ The OpenAI provider's `ResponseClient` interface now uses types from
 `github.com/openai/openai-go/v3`. Applications providing their own client must
 update imports and client construction together. Skill frontmatter uses the
 maintained `go.yaml.in/yaml/v3` package.
+
+The Google GenAI SDK now defaults the Gemini Developer API to `v1`.
+`gemini.NewFromAPIKey` selects `v1beta` so beta-only model names still work.
+If you supply your own SDK client, set its `HTTPOptions.APIVersion` for the
+models you use. See the [SDK API version change](https://github.com/googleapis/go-genai/releases/tag/v1.78.0).
 
 Regenerate code when adopting Loom alpha.10. Protobuf scalar presence is
 represented by pointer fields; handwritten protobuf request construction must
@@ -47,7 +52,7 @@ IDs on `server/discover` responses, and removes the seven `MCPGODEBUG` opt-outs
 added in 1.7.0 (the 1.8.0 opt-outs now expire in 1.10.0); loom-mcp sets none of
 them. See the
 [v1.9.0 release](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0).
-Keep the root, fixtures, quickstart and workspace override aligned with
+Keep the root, fixtures and quickstart aligned with
 `make update-mcp-go-sdk`. The runtime callers expose elicitation callbacks and
 stdio frame limits; generated servers support sequential elicitation with legacy
 clients. Requests before initialization report JSON-RPC Invalid Request
@@ -62,17 +67,25 @@ Explicit exceptions:
   recorded in the module files; a pseudo-version alone does not identify an
   obsolete dependency.
 
-Container tests use `mongo:9.0.8-resolute` and `redis:8.10.3-alpine`, rather than old
-major-only image tags. The MongoDB tests still require a replica set for
-transactional behavior.
+Container tests use `mongo:9.0.8-resolute` and `redis:8.12.0-alpine`. The MongoDB
+tests require a replica set for transactional behavior.
 
 MongoDB server 9.0.4 was re-verified on 2026-10-19. It includes the upstream
 [Ubuntu kernel compatibility fix](https://jira.mongodb.org/browse/SERVER-131779)
 for the startup refusal observed with 9.0.2 on the hosted Docker runner.
 
-Staticcheck v0.8.2 is built with the stable `golang.org/x/tools v0.52.0` importer
-for Go 1.27.4 export-data support. `make tools` verifies both versions. Its check
-selection and existing documented `lint:ignore` directives remain unchanged.
+Staticcheck v0.8.2 is built with the stable `golang.org/x/tools v0.53.0` importer
+for Go 1.27.4 export-data support. `make tools` verifies both versions.
+
+## Loom v1.13.0 adoption
+
+Pulse and the registry use the upstream Redis client. Update client construction,
+custom hooks and any code that passes Redis types to Pulse or the registry to
+import `github.com/redis/go-redis/v9`. Upgrade Loom and those imports together,
+then run `go mod tidy` and regenerate. The upstream release includes the
+[`WithTimeout` hook inheritance fix](https://github.com/redis/go-redis/issues/4094)
+that the fork supplied. See the
+[Loom v1.13.0 release](https://github.com/CaliLuke/loom/releases/tag/v1.13.0).
 
 ## Loom alpha.10 migration
 
@@ -84,9 +97,8 @@ remain unchanged. Generated providers reject failed payload conversions before
 calling the service and reject failed result or server-data conversions before
 publication. Nested validation retains the full field path.
 
-Pulse client and registry APIs now use `github.com/CaliLuke/go-redis/v9`. Change
-Redis client and hook imports together; upstream client types are not compatible.
-The version is the immutable fork revision selected by the published Loom module.
+This historical release moved Pulse client and registry APIs to
+`github.com/CaliLuke/go-redis/v9`. Loom v1.13.0 returns them to the upstream module.
 
 Pulse sink-group filters and pool protocol 4 require coordinated migration of
 existing deployments. Follow the [Pulse migration guide](https://github.com/CaliLuke/loom/blob/v1.10.0-alpha.10/docs/pulse.md)
@@ -147,7 +159,7 @@ consumer APIs remain unchanged. See the [alpha.16 release notes](https://github.
 
 ## Loom v1.12.0 stable adoption
 
-The published baseline is `v1.12.0` (commit `bd761923c`). Generated loom-mcp
+The previous baseline was `v1.12.0` (commit `bd761923c`). Generated loom-mcp
 code is unchanged apart from the recorded Loom version; regenerate to refresh
 `gen/loom.json`. Since v1.10.0, Loom adds the `slogbridge` OpenTelemetry handler
 and removes `logrusbridge` (v1.11.0), fixes `loom vet` HTTP error-contract false
