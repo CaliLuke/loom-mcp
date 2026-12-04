@@ -89,6 +89,7 @@ func TestImportBoundarySourceTree(t *testing.T) {
 				path string
 			}{
 				{"cache", ".cache/snapshot/runtime/agent/engine/" + boundary.name + "/source.go"},
+				{"worktree", ".claude/worktrees/local/runtime/agent/engine/" + boundary.name + "/source.go"},
 				{"vendor", "vendor/example.com/dependency/source.go"},
 			} {
 				t.Run(location.name, func(t *testing.T) {
@@ -143,7 +144,8 @@ func (boundary importBoundary) scan(root string) ([]string, error) {
 			case ".git", ".cache", "third_party", "node_modules", "vendor":
 				return filepath.SkipDir
 			}
-			if filepath.ToSlash(relative) == "integration_tests/fixtures" {
+			switch filepath.ToSlash(relative) {
+			case "integration_tests/fixtures", ".claude/worktrees":
 				return filepath.SkipDir
 			}
 			return nil
