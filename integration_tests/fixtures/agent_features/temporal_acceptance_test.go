@@ -48,7 +48,7 @@ type fileEffectLedger struct {
 type signalTimeoutPlanner struct{}
 type terminalCapPlanner struct{}
 
-const temporalCLIVersion = "v1.6.1"
+const temporalCLIVersion = "v1.10.2"
 
 func TestGeneratedFeatureRealTemporalContracts(t *testing.T) {
 	server, err := testsuite.StartDevServer(t.Context(), testsuite.DevServerOptions{

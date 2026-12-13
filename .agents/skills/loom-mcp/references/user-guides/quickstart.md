@@ -6,11 +6,11 @@ in two places.
 
 ## Prerequisites
 
-- Go 1.27.4 or later.
+- Go 1.27.5 or later.
 - Loom CLI pinned to the repository's supported release:
 
 ```bash
-go install github.com/CaliLuke/loom/cmd/loom@v1.13.0
+go install github.com/CaliLuke/loom/cmd/loom@v1.14.0
 loom version
 ```
 

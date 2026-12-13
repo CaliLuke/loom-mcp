@@ -5,28 +5,29 @@ and MongoDB and Redis server releases. Resolve versions from module metadata,
 upstream release tags, and the Docker official-images manifests. Pin concrete
 versions and verify upgrades with the full framework and Docker test suites.
 
-Dependency baseline for the 2026-12-03 refresh:
+Dependency baseline for the 2026-12-13 refresh:
 
 | Dependency | Version |
 | --- | --- |
-| Go | 1.27.4 |
-| Selvedge | v0.8.1 (verified 2026-11-08) |
-| Loom | v1.13.0 |
-| MCP Go SDK | v1.9.0 (verified 2026-11-30) |
-| MongoDB server / Go driver | 9.0.8-resolute / v2.10.1 |
-| Redis server / Go client | 8.12.0 / github.com/redis/go-redis/v9 v9.24.1 |
+| Go | 1.27.5 |
+| Selvedge | v0.8.1 |
+| Loom | v1.14.0 |
+| MCP Go SDK | v1.9.1 |
+| MongoDB server / Go driver | 9.0.9-resolute / v2.11.0 |
+| Redis server / Go client | 8.12.2 / github.com/redis/go-redis/v9 v9.24.1 |
 | OpenAI Go SDK | v3.111.0 |
-| Anthropic Go SDK | v1.84.0 (verified 2026-10-20) |
-| Google GenAI | v1.80.0 |
-| Bedrock Runtime / AWS core / Smithy | v1.64.3 / v1.49.0 / v1.28.13 |
-| Google auth / OAuth2 | v0.24.5 / v0.38.0 |
-| OpenTelemetry | v1.48.0 |
-| golangci-lint | v2.15.0 |
-| Staticcheck / x/tools | v0.8.2 / v0.53.0 |
-| Temporal SDK / API | v1.52.0 / v1.64.4 |
-| SQLite / libc | v1.64.0 / v1.82.14 |
+| Anthropic Go SDK | v1.84.0 |
+| Google GenAI | v1.82.0 |
+| Bedrock Runtime / AWS core / Smithy | v1.65.0 / v1.49.1 / v1.30.0 |
+| Google auth / OAuth2 | v0.24.6 / v0.38.0 |
+| OpenTelemetry / HTTP instrumentation | v1.48.0 / v0.73.0 |
+| golangci-lint | v2.16.0 |
+| Staticcheck / x/tools | v0.8.2 / v0.54.0 |
+| protoc / Go protobuf plugin / Go gRPC plugin | 37.0 / v1.36.12 / v1.6.2 |
+| Temporal SDK / API / test CLI | v1.53.0 / v1.64.5 / v1.10.2 |
+| SQLite / libc | v1.64.0 / v1.83.2 |
 | Testcontainers | v0.45.0 |
-| PostgreSQL conformance image / pgx | 18.7-alpine / v5.13.0 |
+| PostgreSQL conformance image / pgx | 19.0-alpine / v5.13.0 |
 
 The OpenAI provider's `ResponseClient` interface now uses types from
 `github.com/openai/openai-go/v3`. Applications providing their own client must
@@ -44,14 +45,15 @@ set those fields explicitly (for example with `proto.String`). Tool union codecs
 use Loom's shared union generator and JSON branch analysis. Loom-MCP supplies
 transport-local types and validators to that shared implementation.
 
-The MCP Go SDK uses the tagged v1.9.0 release, which contains the
-request-summary API required by the SDK bridge. It replaces the former
-pseudo-version pin of upstream commit `0fa5e8407aa3`. Since that commit, v1.9.0
-adds `ServerSession.NotifyResourceUpdated`, caps client caches, ignores session
-IDs on `server/discover` responses, and removes the seven `MCPGODEBUG` opt-outs
-added in 1.7.0 (the 1.8.0 opt-outs now expire in 1.10.0); loom-mcp sets none of
-them. See the
-[v1.9.0 release](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0).
+The MCP Go SDK uses the tagged v1.9.1 release, which contains the request-summary
+API required by the SDK bridge. It restores integer tool argument decoding when
+clients send exact integers as decimals or in scientific notation. The v1.9
+series also adds `ServerSession.NotifyResourceUpdated`, caps client caches,
+ignores session IDs on `server/discover` responses, and removes the seven
+`MCPGODEBUG` opt-outs added in v1.7.0. See the
+[v1.9.1](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.1) and
+[v1.9.0](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0)
+release notes.
 Keep the root, fixtures and quickstart aligned with
 `make update-mcp-go-sdk`. The runtime callers expose elicitation callbacks and
 stdio frame limits; generated servers support sequential elicitation with legacy
@@ -67,15 +69,22 @@ Explicit exceptions:
   recorded in the module files; a pseudo-version alone does not identify an
   obsolete dependency.
 
-Container tests use `mongo:9.0.8-resolute` and `redis:8.12.0-alpine`. The MongoDB
+Container tests use `mongo:9.0.9-resolute` and `redis:8.12.2-alpine`. The MongoDB
 tests require a replica set for transactional behavior.
 
 MongoDB server 9.0.4 was re-verified on 2026-10-19. It includes the upstream
 [Ubuntu kernel compatibility fix](https://jira.mongodb.org/browse/SERVER-131779)
 for the startup refusal observed with 9.0.2 on the hosted Docker runner.
 
-Staticcheck v0.8.2 is built with the stable `golang.org/x/tools v0.53.0` importer
-for Go 1.27.4 export-data support. `make tools` verifies both versions.
+Staticcheck v0.8.2 is built with the stable `golang.org/x/tools v0.54.0` importer
+for Go 1.27.5 export-data support. `make tools` verifies both versions.
+
+## Loom v1.14.0 adoption
+
+Regenerate with the v1.14.0 CLI. Use protoc 37.0 for gRPC generation and Redis
+8.12.2 with Pulse. If your application uses Loom's HTTP or gRPC telemetry, check
+span names, metric names and units, and OTLP endpoint settings against the
+[Loom v1.14.0 release notes](https://github.com/CaliLuke/loom/releases/tag/v1.14.0).
 
 ## Loom v1.13.0 adoption
 

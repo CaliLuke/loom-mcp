@@ -137,7 +137,7 @@ increments. Routine `make verify-generated` runs leave this fixture unchanged.
 - generated registry schema reference resolution and Unicode validation.
 
 The Temporal acceptance test uses the SDK development-server harness and pins
-Temporal CLI `v1.6.1`. The SDK downloads that executable into the operating
+Temporal CLI `v1.10.2`. The SDK downloads that executable into the operating
 system temporary directory on first use and reuses it for later focused runs.
 It is part of the normal agent-feature fixture and therefore runs in
 `make verify-mcp-local`, `make itest`, and `make ci`.

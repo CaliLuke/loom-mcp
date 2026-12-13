@@ -5,7 +5,7 @@ HTTP_PORT ?= 8888
 LOOM_CORE_MODULE ?= github.com/CaliLuke/loom
 LOOM_MCP_MODULE ?= $(LOOM_CORE_MODULE)
 LOOM_CLI_PACKAGE ?= $(LOOM_CORE_MODULE)/cmd/loom
-MCP_GO_SDK_VERSION ?= v1.9.0
+MCP_GO_SDK_VERSION ?= v1.9.1
 COVERAGE_MIN ?= 62.0
 FAST_COVERAGE_MIN ?= 90.1
 COVERAGE_PACKAGES ?= github.com/CaliLuke/loom-mcp/v2/...
@@ -40,17 +40,17 @@ export DOCKER_HOST
 TESTCONTAINERS_RYUK_DISABLED ?= true
 
 GOPATH ?= $(shell go env GOPATH)
-GOLANGCI_LINT_VERSION ?= v2.15.0
+GOLANGCI_LINT_VERSION ?= v2.16.0
 GOLANGCI_LINT := $(shell command -v golangci-lint 2>/dev/null)
 # Cached diagnostics retain source paths. Sharing them across worktrees can
 # bypass anchored path exclusions by reporting files from a sibling checkout.
 GOLANGCI_LINT_CACHE ?= $(CURDIR)/.cache/golangci-lint
 export GOLANGCI_LINT_CACHE
 STATICCHECK_VERSION ?= v0.8.2
-STATICCHECK_TOOLS_VERSION ?= v0.53.0
+STATICCHECK_TOOLS_VERSION ?= v0.54.0
 STATICCHECK_CHECKS ?= all,-S*,-ST*,-QF*
 PROTOC := $(shell command -v protoc 2>/dev/null)
-PROTOC_VERSION ?= 36.2
+PROTOC_VERSION ?= 37.0
 PROTOC_GEN_GO := protoc-gen-go
 PROTOC_GEN_GO_VERSION ?= v1.36.12
 PROTOC_GEN_GO_GRPC := protoc-gen-go-grpc

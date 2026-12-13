@@ -31,7 +31,7 @@ type conformanceStartOutbound struct {
 }
 
 const (
-	conformanceTemporalCLIVersion = "v1.6.1"
+	conformanceTemporalCLIVersion = "v1.10.2"
 	conformanceTaskTimeout        = time.Second
 )
 
