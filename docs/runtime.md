@@ -5504,6 +5504,11 @@ The adapter has these limits:
   run in a worker process. Activity definitions must also be registered locally.
 - Heartbeat details are not retained; the recorder reports progress only.
 
+Loom registers activities on the worker's Selvedge App and binds dispatch
+to the current workflow scope. The adapter preserves the raw JSON payloads
+used by recorded histories. Workflow signals, queries, cancellation and child
+workflows still use Selvedge directly.
+
 Activity registration options become durable defaults. Nonzero per-call fields
 replace the corresponding defaults, including activity queues, start-to-close,
 schedule-to-start, heartbeat and retry policy fields. Start-to-close defaults to

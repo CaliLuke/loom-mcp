@@ -13,7 +13,7 @@ type (
 	ProtocolExprBuilderBase struct {
 		types                   map[string]*expr.UserTypeExpr
 		insertKeys              []string // tracks insertion order for deterministic iteration
-		pendingValidationErrors []error
+		pendingValidationErrors eval.MultiError
 	}
 )
 
@@ -24,107 +24,22 @@ func NewProtocolExprBuilderBase() *ProtocolExprBuilderBase {
 	}
 }
 
-// PrepareAndValidate runs Prepare, Validate, and Finalize on the provided root
-// without mutating the global Goa expr.Root to keep generation reentrant.
+// PrepareAndValidate runs Loom's isolated lifecycle only when the builder
+// has no outstanding errors. A failed build must never finalize its root.
 func (b *ProtocolExprBuilderBase) PrepareAndValidate(root *expr.RootExpr) error {
-	// Temporarily set global expr.Root so Goa validations that reference it
-	// resolve services and servers correctly against this temporary root.
-	originalRoot := expr.Root
-	originalErrors := cloneEvalErrors(eval.Context.Errors)
-	pendingErrors := b.consumePendingValidationErrors()
-	expr.Root = root
-	defer func() {
-		expr.Root = originalRoot
-		eval.Context.Errors = originalErrors
-	}()
-
-	// Step 1: Prepare
-	prepareSet := func(set eval.ExpressionSet) {
-		for _, def := range set {
-			if p, ok := def.(eval.Preparer); ok {
-				p.Prepare()
-			}
-		}
+	if len(b.pendingValidationErrors) > 0 {
+		pending := b.pendingValidationErrors
+		b.pendingValidationErrors = nil
+		return pending
 	}
-	prepareSet(eval.ExpressionSet{root})
-	root.WalkSets(prepareSet)
-
-	// Step 2: Validate
-	validateSet := func(set eval.ExpressionSet) {
-		errors := &eval.ValidationErrors{}
-		for _, def := range set {
-			if validate, ok := def.(eval.Validator); ok {
-				if err := validate.Validate(); err != nil {
-					errors.AddError(def, err)
-				}
-			}
-		}
-		if len(errors.Errors) > 0 {
-			eval.Context.Record(&eval.Error{GoError: errors})
-		}
-	}
-	validateSet(eval.ExpressionSet{root})
-	root.WalkSets(validateSet)
-
-	var validationErrors eval.MultiError
-	if len(eval.Context.Errors) > len(originalErrors) {
-		validationErrors = cloneEvalErrors(eval.Context.Errors[len(originalErrors):])
-	}
-	if len(pendingErrors) > 0 {
-		return appendPendingValidationErrors(validationErrors, pendingErrors)
-	}
-	if len(validationErrors) > 0 {
-		return validationErrors
-	}
-
-	// Step 3: Finalize
-	finalizeSet := func(set eval.ExpressionSet) {
-		for _, def := range set {
-			if f, ok := def.(eval.Finalizer); ok {
-				f.Finalize()
-			}
-		}
-	}
-	finalizeSet(eval.ExpressionSet{root})
-	root.WalkSets(finalizeSet)
-
-	return nil
+	return expr.PrepareValidateFinalize(root)
 }
 
-// RecordValidationError registers a generation-time validation failure that must
-// be returned by PrepareAndValidate even when it is discovered before Goa's
-// eval.Context snapshot begins.
+// RecordValidationError saves a construction error for the next validation.
 func (b *ProtocolExprBuilderBase) RecordValidationError(err error) {
-	if err == nil {
-		return
+	if err != nil {
+		b.pendingValidationErrors = append(b.pendingValidationErrors, &eval.Error{GoError: err})
 	}
-	b.pendingValidationErrors = append(b.pendingValidationErrors, err)
-}
-
-func cloneEvalErrors(errors eval.MultiError) eval.MultiError {
-	if errors == nil {
-		return nil
-	}
-	cloned := make(eval.MultiError, len(errors))
-	copy(cloned, errors)
-	return cloned
-}
-
-func appendPendingValidationErrors(existing eval.MultiError, pending []error) eval.MultiError {
-	merged := cloneEvalErrors(existing)
-	for _, err := range pending {
-		merged = append(merged, &eval.Error{GoError: err})
-	}
-	return merged
-}
-
-func (b *ProtocolExprBuilderBase) consumePendingValidationErrors() []error {
-	if len(b.pendingValidationErrors) == 0 {
-		return nil
-	}
-	pending := append([]error(nil), b.pendingValidationErrors...)
-	b.pendingValidationErrors = nil
-	return pending
 }
 
 // CollectUserTypes returns all user types referenced by the protocol service

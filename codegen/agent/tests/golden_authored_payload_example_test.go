@@ -13,8 +13,12 @@ import (
 func TestAuthoredPayloadExamplePreservedInToolSpecs(t *testing.T) {
 	files := buildAndGenerate(t, testscenarios.AuthoredPayloadExample())
 	specsSrc := fileContent(t, files, "gen/alpha/toolsets/helpers/specs.go")
-
-	require.Contains(t, specsSrc, `ExampleJSON: []byte("{\"limit\":7,\"query\":\"battery alarms\"}")`)
+	require.Contains(t, toolSpecLiteral(t, specsSrc, "ExampleInput"), `"cursor": uint64(18446744073709551615)`)
+	require.Contains(t, toolSpecLiteral(t, specsSrc, "ExampleInput"), `"scale": 100000000000000000000.0`)
+	wire := toolSpecLiteral(t, specsSrc, "ExampleJSON")
+	require.JSONEq(t, `{"cursor":18446744073709551615,"limit":7,"query":"battery alarms","scale":1e20}`, wire)
+	// JSONEq compares numbers as float64 and cannot detect a rounded cursor.
+	require.Contains(t, wire, `"cursor":18446744073709551615`)
 }
 
 func TestInjectedPayloadFieldsHiddenFromAdvertisedToolSpecs(t *testing.T) {

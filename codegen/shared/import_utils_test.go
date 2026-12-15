@@ -132,6 +132,14 @@ func TestGatherAttributeImports_UnionVariants(t *testing.T) {
 	require.Equal(t, "github.com/CaliLuke/loom-mcp/v2/gen/types", imports[0].Path)
 }
 
+func TestGatherAttributeImportsAdditionalAny(t *testing.T) {
+	att := &expr.AttributeExpr{Type: &expr.Object{}, AdditionalAttributes: &expr.AttributeExpr{Type: expr.Any}}
+	imports := GatherAttributeImports("example.org/demo/gen", att)
+	require.Len(t, imports, 1)
+	require.Equal(t, "github.com/CaliLuke/loom/pkg", imports[0].Path)
+	require.Equal(t, "loom", imports[0].Name)
+}
+
 // genValidGenPkg generates valid generation package paths.
 func genValidGenPkg() gopter.Gen {
 	return gen.OneConstOf(

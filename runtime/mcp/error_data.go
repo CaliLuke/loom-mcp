@@ -22,9 +22,7 @@ func NewErrorData(err error) any {
 
 	response := loom.ResolveErrorResponse(err)
 	data := &ErrorData{Name: response.Name, Remedy: response.Remedy}
-	// The selected owner supplies its own traits, never those of a nested cause.
-	//nolint:errorlint // ResolveErrorResponse already selected the concrete owner.
-	if serviceError, ok := response.Owner.(*loom.ServiceError); ok {
+	if serviceError := response.ServiceError; serviceError != nil {
 		data.Temporary = serviceError.Temporary
 		data.Timeout = serviceError.Timeout
 		data.Fault = serviceError.Fault

@@ -175,56 +175,34 @@ introducing another implementation. Resolve the source that consumers see with
    standalone example in the receiving project's terms. A possible extension
    needs a general use case and separate authorization for upstream development.
 
-### Findings from v1.15.0-alpha.1
+### Reuse baseline for v1.15.0-alpha.1
 
-**Prioritize tool examples and error metadata.**
-
-- [Tool examples](../codegen/agent/specs_builder_misc.go) predate Loom's
-  [example canonicalizer](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/expr/example_canonicalization.go).
-  In [AuthoredPayloadExample](../codegen/agent/tests/testscenarios/authored_payload_example.go),
-  change `limit` to `Int64` and set its example to `9007199254740993`.
-  On both v1.14.0 and v1.15.0-alpha.1 the generated schema kept the integer
-  but `ExampleJSON` contained `9007199254740992`. The local helper decodes
-  through `any` before rewriting unions. In separate helper probes it wrapped
-  an untagged string and kept `field:wire` as the key. Loom preserved the
-  string and integer and used `wire`. Evaluate
-  `expr.CanonicalizeExample` before any lossy JSON conversion and
-  `ValueContext.ProjectJSON` for validated projection. Preserve
-  [authored examples, hidden injected fields and tool/path errors](../codegen/agent/tests/golden_authored_payload_example_test.go).
-  Canonicalization alone can return an unmatched example unchanged.
-- [MCP error data](../runtime/mcp/error_data.go) resolves the owner and then
-  asserts a concrete type. A named owner exposing a matching
-  `LoomServiceError()` lost its temporary and timeout flags in that assertion.
-  [Loom's resolved response](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/pkg/error_response.go)
-  already supplies `ServiceError` with both flags. Use that field when adopting
-  the behavior. Keep [instance IDs private](../runtime/mcp/error_data_test.go)
-  and preserve [ownership across joins](../runtime/mcp/error_ownership_test.go).
-
-**Reduce duplicate generator code.**
-
-- [Import helpers](../codegen/shared/import_utils.go) date to 2025. Loom added
-  [both helpers](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/codegen/import.go)
-  in March 2026. `JoinImportPath` has an identical body and matched nine path
-  combinations. Delegate path resolution directly. Loom already traverses
-  recursive types and unions. Retain the `Any` runtime import until
-  [Loom #1092](https://github.com/CaliLuke/loom/issues/1092) is resolved in a
-  pinned release and [generated Any tools compile](../codegen/agent/any_types_compile_test.go)
+- [Tool examples](../codegen/agent/specs_examples.go) use Loom's
+  `ValueContext` for selection, synthesis, resolution and JSON projection.
+  [Generated specs](../codegen/agent/tests/golden_authored_payload_example_test.go)
+  must preserve exact integers in both example forms, omit injected fields
+  and identify the tool and field for invalid union examples.
+- [MCP error data](../runtime/mcp/error_data.go) takes flags from
+  `ResolveErrorResponse`'s selected service error. Keep instance IDs private.
+- [Temporary roots](../codegen/shared/expr_builder_base.go) use
+  `expr.PrepareValidateFinalize`. Construction errors stop the build before
+  entering Loom's isolated evaluation session.
+- [Import helpers](../codegen/shared/import_utils.go) delegate path resolution
+  and import collection to Loom. Remove the extra walk for `Any` once a pinned
+  release resolves [Loom #1092](https://github.com/CaliLuke/loom/issues/1092)
+  and [generated Any tools compile](../codegen/agent/any_types_compile_test.go)
   with Loom's imports alone.
-- [Temporary root validation](../codegen/shared/expr_builder_base.go) manually
-  swaps global state and runs three passes. Prefer
-  [`expr.PrepareValidateFinalize`](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/expr/root_runner.go).
-  Preserve [pending diagnostics and caller state](../codegen/shared/expr_builder_base_test.go)
-  and check that invalid roots never finalize.
+- [Selvedge activity registration](../runtime/agent/engine/selvedge/activities.go)
+  uses Loom's caller-owned registry with the existing raw JSON contract.
+  [Dispatch](../runtime/agent/engine/selvedge/activity_execution.go) binds each
+  executor to its workflow scope. Preserve [retry and timeout overrides](../runtime/agent/engine/selvedge/activity_options_test.go)
+  and [recorded history replay](../integration_tests/fixtures/agent_features/selvedge_replay_test.go).
 
-**Consider a framework extension for activity adapters.** Loom already owns
-the [typed activity contracts](../runtime/agent/engine/activity.go). Its
-[Selvedge registration](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/execution/selvedge/activities.go)
-requires typed handlers. A general adapter for type-erased registrations
-could share [JSON invocation](../runtime/agent/engine/internal/activity/handler.go)
-and [option conversion](../runtime/agent/engine/selvedge/activity_options.go)
-for callers using the same backend. Require equivalent payloads, per-call overrides, retry caps
-and replay before replacing either. Keep class defaults and heartbeat context
-local. The [workflow roles](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/docs/execution.md#durable-workflow-roles)
-lack signals, queries, cancellation and child workflows. Those capabilities
-still require the native engine, including cancellation for
-[MCP tasks](../runtime/mcp/tasks/engine.go).
+### Remaining opportunities
+
+A general JSON invocation API for Loom's type-erased `execution/adapter.Handler`
+could replace the [local handler bridge](../runtime/agent/engine/internal/activity/handler.go).
+It would need to construct the declared input, support error-only handlers
+and preserve the existing JSON bytes without an envelope. Revisit native
+workflow ownership only if Loom exposes signals, queries, cancellation and
+child workflows. [MCP tasks](../runtime/mcp/tasks/engine.go) also require cancellation.

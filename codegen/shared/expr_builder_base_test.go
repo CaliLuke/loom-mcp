@@ -249,6 +249,10 @@ func TestPrepareAndValidate(t *testing.T) {
 
 	t.Run("restores original eval errors after validation failure", func(t *testing.T) {
 		builder := NewProtocolExprBuilderBase()
+		prior := eval.Context.Errors
+		t.Cleanup(func() {
+			eval.Context.Errors = prior
+		})
 		sentinel := &eval.Error{GoError: errors.New("sentinel")}
 		eval.Context.Errors = eval.MultiError{sentinel}
 
@@ -276,12 +280,17 @@ func TestPrepareAndValidate(t *testing.T) {
 		err := builder.PrepareAndValidate(root)
 
 		require.Error(t, err)
+		require.Empty(t, root.API.Servers)
 		require.Len(t, eval.Context.Errors, 1)
 		require.Same(t, sentinel, eval.Context.Errors[0])
 	})
 
 	t.Run("returns pending validation errors without mutating eval context", func(t *testing.T) {
 		builder := NewProtocolExprBuilderBase()
+		prior := eval.Context.Errors
+		t.Cleanup(func() {
+			eval.Context.Errors = prior
+		})
 		sentinel := &eval.Error{GoError: errors.New("sentinel")}
 		eval.Context.Errors = eval.MultiError{sentinel}
 		builder.RecordValidationError(errors.New("missing JSONRPC POST path"))
@@ -301,6 +310,9 @@ func TestPrepareAndValidate(t *testing.T) {
 
 		require.Error(t, err)
 		require.ErrorContains(t, err, "missing JSONRPC POST path")
+		require.Empty(t, root.API.Servers)
+		require.NoError(t, builder.PrepareAndValidate(root))
+		require.NotEmpty(t, root.API.Servers)
 		require.Len(t, eval.Context.Errors, 1)
 		require.Same(t, sentinel, eval.Context.Errors[0])
 	})

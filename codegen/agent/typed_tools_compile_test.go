@@ -63,6 +63,7 @@ func TestGeneratedTypedToolsCompile(t *testing.T) {
 		design func()
 	}{
 		{"args_primitive", testscenarios.ArgsPrimitive()},
+		{"authored_payload", testscenarios.AuthoredPayloadExample()},
 		{"tool_specs_minimal", testscenarios.ToolSpecsMinimal()},
 		{"args_inline", testscenarios.ArgsInlineObject()},
 		{"args_usertype", testscenarios.ArgsUserType()},

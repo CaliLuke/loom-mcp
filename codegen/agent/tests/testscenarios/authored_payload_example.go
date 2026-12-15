@@ -14,10 +14,14 @@ func AuthoredPayloadExample() func() {
 		var SummarizePayload = Type("SummarizePayload", func() {
 			Attribute("query", String, "Search query.")
 			Attribute("limit", Int, "Maximum number of rows.")
+			Attribute("cursor", UInt64)
+			Attribute("scale", Float64)
 			Required("query")
 			Example(Val{
-				"query": "battery alarms",
-				"limit": 7,
+				"query":  "battery alarms",
+				"limit":  7,
+				"cursor": uint64(18446744073709551615),
+				"scale":  1e20,
 			})
 		})
 

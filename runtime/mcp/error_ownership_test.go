@@ -21,6 +21,7 @@ type (
 		remedy *loom.ErrorRemedy
 	}
 	responseImpersonatorError struct{ error }
+	generatedOwner            struct{ *loom.ServiceError }
 )
 
 func TestJSONRPCResponseOwnership(t *testing.T) {
@@ -59,6 +60,7 @@ func TestErrorDataResponseOwnership(t *testing.T) {
 		err  error
 		want any
 	}{
+		{"generated owner", generatedOwner{inner}, &ErrorData{Name: inner.Name, Temporary: true, Timeout: true, Fault: true, Remedy: inner.Remedy}},
 		{"single cause", fmt.Errorf("wrapper: %w", inner), &ErrorData{Name: inner.Name, Temporary: true, Timeout: true, Fault: true, Remedy: inner.Remedy}},
 		{"joined causes", errors.Join(inner, errors.New("cleanup")), nil},
 		{"reversed causes", errors.Join(errors.New("cleanup"), inner), nil},
@@ -94,4 +96,8 @@ func (responseImpersonatorError) As(target any) bool {
 		return true
 	}
 	return false
+}
+
+func (e generatedOwner) LoomServiceError() *loom.ServiceError {
+	return e.ServiceError
 }

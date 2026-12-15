@@ -3,16 +3,17 @@ package selvedge
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/engine"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/engine/internal/activity"
+	loomsv "github.com/CaliLuke/loom/execution/selvedge"
 	sv "github.com/CaliLuke/selvedge"
 )
 
 type activityHeartbeatRecorder struct{ ctx context.Context }
 
-type activityRegistry map[string]*sv.Activity[json.RawMessage, json.RawMessage]
+// rawActivity preserves the recorded payload format across the type-erased engine boundary.
+type rawActivity = engine.Activity[json.RawMessage, json.RawMessage]
 
 // RegisterActivity installs a typed handler with the backend's existing JSON encoding.
 func (e *Engine) RegisterActivity(_ context.Context, def engine.ActivityDefinition) error {
@@ -25,10 +26,7 @@ func (e *Engine) RegisterActivity(_ context.Context, def engine.ActivityDefiniti
 	if err != nil {
 		return err
 	}
-	if _, exists := e.activities[def.Name]; exists {
-		return fmt.Errorf("selvedge: activity %q already registered", def.Name)
-	}
-	definition := sv.DefineActivity(def.Name, func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+	return loomsv.Register(e.activities, rawActivity{Name: def.Name}, func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
 		info := sv.GetActivityInfo(ctx)
 		ctx = engine.WithActivityContext(ctx)
 		ctx = engine.WithActivityAttempt(ctx, info.Attempt)
@@ -36,12 +34,7 @@ func (e *Engine) RegisterActivity(_ context.Context, def engine.ActivityDefiniti
 		ctx = engine.WithActivityHeartbeatRecorder(ctx, activityHeartbeatRecorder{ctx: ctx})
 		out, err := handler.CallJSON(ctx, input)
 		return out, activityError(err)
-	}, sv.WithActivityDefaults[json.RawMessage, json.RawMessage](definitionActivityOptions(def.Options)))
-	if err := sv.RegisterActivity(e.app, definition); err != nil {
-		return err
-	}
-	e.activities[def.Name] = definition
-	return nil
+	}, definitionActivityOptions(def.Options))
 }
 
 func (r activityHeartbeatRecorder) RecordHeartbeat(...any) {

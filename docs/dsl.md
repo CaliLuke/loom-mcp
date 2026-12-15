@@ -1287,6 +1287,15 @@ Codegen produces transform helpers when shapes are compatible:
 These helpers live in the owner-scoped
 `gen/<service>/toolsets/<toolset>/` package.
 
+### Tool payload examples
+
+The generator uses the last applicable authored `Example` or asks Loom to
+synthesize one when none was supplied. Loom projects the example onto the
+advertised JSON schema, including wire field names and tagged or untagged
+union branches. Generated `ExampleJSON` and the parsed `ExampleInput` map
+retain integer precision, including values above 2⁵³. Invalid authored union
+examples fail generation with the tool and field path.
+
 ### Inject (Server-Side Fields)
 
 `Inject` marks payload fields as server-injected. Injected fields are:

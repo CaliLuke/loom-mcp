@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -20,6 +22,19 @@ import (
 )
 
 const jsonSchemaTypeObject = "object"
+
+// Keep integer tokens exact until they become Go literals in ExampleInput.
+var exactExampleNumbers = json.WithUnmarshalers(json.UnmarshalFromFunc(func(dec *jsontext.Decoder, value *any) error {
+	if dec.PeekKind() != '0' {
+		return errors.ErrUnsupported
+	}
+	number, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	*value = number.Clone()
+	return nil
+}))
 
 // scopeForTool returns the NameScope used to derive all type and helper names
 // for the specs package being generated.
@@ -179,29 +194,11 @@ func (b *toolSpecBuilder) buildTypeInfo(tool *ToolData, att *goaexpr.AttributeEx
 		}
 	}
 
-	// Example JSON for payload types (optional). We intentionally derive examples
-	// only for payloads so runtimes can guide callers toward schema-compliant
-	// inputs when decode fails.
 	var exampleBytes []byte
 	if usage == usagePayload {
-		// Examples must reflect the JSON wire contract, not the public tool type.
-		// In particular, unions are encoded as canonical {type,value} objects in
-		// the transport graph; deriving examples from the public type produces a
-		// flattened shape that misleads callers and LLMs.
-		//
-		// Prefer an explicit top-level Example(...) from the original DSL
-		// attribute. If none exists, synthesize the minimal example from the
-		// transport schema attribute.
-		examplePath := string(usage)
-		exampleBytes, err = authoredExampleForAttribute(att, advertisedAttr, examplePath)
+		exampleBytes, err = payloadExample(att, schemaAttr, advertisedAttr)
 		if err != nil {
 			return nil, fmt.Errorf("generate example for %s %s: %w", tool.QualifiedName, usage, err)
-		}
-		if len(exampleBytes) == 0 {
-			exampleBytes, err = exampleForAttribute(advertisedAttr, examplePath)
-			if err != nil {
-				return nil, fmt.Errorf("generate example for %s %s: %w", tool.QualifiedName, usage, err)
-			}
 		}
 	}
 
@@ -423,7 +420,7 @@ func exampleInputGoExpr(exampleJSON []byte) (string, bool) {
 		return "", false
 	}
 	var v any
-	if err := json.Unmarshal(trimmed, &v); err != nil {
+	if err := json.Unmarshal(trimmed, &v, exactExampleNumbers); err != nil {
 		return "", false
 	}
 	m, ok := v.(map[string]any)
@@ -444,8 +441,23 @@ func goLiteralForAny(v any) string {
 		return fmt.Sprintf("%#v", x)
 	case string:
 		return fmt.Sprintf("%#v", x)
-	case float64:
-		return fmt.Sprintf("%#v", x)
+	case jsontext.Value:
+		number := string(x)
+		if strings.ContainsAny(number, ".eE") {
+			return number
+		}
+		// Untyped integers in a map[string]any literal default to int.
+		if n, err := strconv.ParseInt(number, 10, 64); err == nil {
+			if n < math.MinInt32 || n > math.MaxInt32 {
+				return "int64(" + number + ")"
+			}
+			return number
+		}
+		if _, err := strconv.ParseUint(number, 10, 64); err == nil {
+			return "uint64(" + number + ")"
+		}
+		// JSON can spell a large float such as 1e20 without an exponent.
+		return number + ".0"
 	case []any:
 		if len(x) == 0 {
 			return "[]any{}"

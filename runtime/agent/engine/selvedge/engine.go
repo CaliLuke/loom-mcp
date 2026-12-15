@@ -8,6 +8,7 @@ import (
 
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/api"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/engine"
+	loomsv "github.com/CaliLuke/loom/execution/selvedge"
 	sv "github.com/CaliLuke/selvedge"
 )
 
@@ -33,7 +34,7 @@ type Engine struct {
 	cancel                             context.CancelFunc
 	cleanupErr                         error
 	workflows                          map[string]struct{}
-	activities                         activityRegistry
+	activities                         *loomsv.Activities
 	activityDefaults                   ActivityDefaults
 	startWorkflow                      func(context.Context, *sv.App, string, any, ...sv.StartOption) (string, error)
 }
@@ -54,7 +55,11 @@ func NewWorker(opts Options) (*Engine, error) {
 	if opts.Client == nil {
 		opts.Client = opts.App
 	}
-	e := &Engine{app: opts.App, client: opts.Client, workflows: make(map[string]struct{}), activities: make(activityRegistry), activityDefaults: opts.ActivityDefaults, startWorkflow: sv.StartWorkflowByName}
+	activities, err := loomsv.New(opts.App)
+	if err != nil {
+		return nil, err
+	}
+	e := &Engine{app: opts.App, client: opts.Client, workflows: make(map[string]struct{}), activities: activities, activityDefaults: opts.ActivityDefaults, startWorkflow: sv.StartWorkflowByName}
 	e.AgentActivityRegistrations.ActivityRegistrar = e
 	e.AgentActivityRegistrations.Defaults = e.activityOptionsForClass
 	return e, nil

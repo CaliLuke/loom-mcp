@@ -171,7 +171,9 @@ Public error codes, service-error flags, and recovery hints use Loom's
 retain the underlying response. Independent joined failures cannot borrow one
 branch's name or remedy; an explicit outer named error or remedy can describe the
 complete failure. An outer named error also prevents nested service-error flags
-from leaking into its metadata. Public message selection continues to use Loom's
+from leaking into its metadata. Generated owners that expose a matching
+`LoomServiceError()` retain the temporary, timeout and fault flags. MCP omits
+the service error instance ID. Public message selection continues to use Loom's
 `ErrorSafeMessage` contract.
 
 Regenerate adapters to adopt the shared runtime error formatting helpers. HTTP

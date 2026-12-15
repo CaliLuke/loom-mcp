@@ -384,6 +384,13 @@ including during response reads. See `docs/embeddings.md`.
 - Agent-as-tool runs as a real child workflow. Parent and child are linked by `ChildRunLinked`, and parent tool results carry `RunLink`.
 - Stream visibility is profile-driven. Child runs are linked, not flattened, by default.
 - Runtime schemas come from generated `tool_specs.Specs` and codecs, not `docs.json`.
+- Use Loom's `expr.ValueContext` to select, resolve, synthesize and project
+  payload examples. Keep integer tokens exact in both `ExampleJSON` and
+  `ExampleInput`. Test generated codecs, hidden injected fields and union errors.
+- Temporary MCP roots use `expr.PrepareValidateFinalize`. Collect imports via
+  Loom's codegen API and keep the `Any` exception tied to Loom #1092.
+- Use `ResolveErrorResponse`'s `ServiceError` for MCP flags, including generated
+  owners. Never include instance IDs.
 - Generation-time JSON embedded in MCP Go source must use
   `json.Deterministic(true)`. Do not change runtime wire serialization merely
   to stabilize generated source.
@@ -412,7 +419,10 @@ including during response reads. See `docs/embeddings.md`.
   after an application-owned dead-letter commit.
 - The generic activity contracts and handler binding are owned by Loom
   `execution`; engine aliases refer to that one contract. Agent registration
-  defaults, JSON encoding and error conversion remain in Loom-MCP.
+  defaults, JSON encoding and error conversion remain in Loom-MCP. Bind
+  `execution/selvedge.New(app)` once per worker, register raw JSON activities
+  and dispatch through `Activities.Scope`. Leave MaxInterval unset so Selvedge
+  derives it after applying per-call overrides.
 - Add activities through `engine.Activity[I, O]` and the generic
   `ActivityRegistrar`/`ActivityExecutor` boundary. Do not add per-feature adapter
   registration/execution methods. Existing agent helpers live in shared

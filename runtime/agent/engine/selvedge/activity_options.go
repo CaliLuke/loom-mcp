@@ -18,32 +18,30 @@ type ActivityTimeoutDefaults struct {
 	QueueWait, Liveness time.Duration
 }
 
+// Leave MaxInterval unset so Selvedge derives it from the effective initial
+// interval after Loom applies any per-call overrides.
 func definitionActivityOptions(options engine.ActivityOptions) sv.ActivityOptions {
-	result := invocationActivityOptions(options)
-	if result.StartToCloseTimeout == 0 {
-		result.StartToCloseTimeout = 2 * time.Minute
+	if options.StartToCloseTimeout == 0 {
+		options.StartToCloseTimeout = 2 * time.Minute
 	}
-	if result.RetryPolicy == nil {
-		result.RetryPolicy = &retry.Policy{}
-	}
-	if result.RetryPolicy.InitialInterval == 0 {
-		result.RetryPolicy.InitialInterval = time.Second
-	}
-	if result.RetryPolicy.Multiplier == 0 {
-		result.RetryPolicy.Multiplier = 2
-	}
-	result.RetryPolicy.MaxInterval = 100 * result.RetryPolicy.InitialInterval
-	return result
-}
-
-// invocationActivityOptions leaves zero fields unset so recorded definition defaults survive.
-func invocationActivityOptions(options engine.ActivityOptions) sv.ActivityOptions {
-	result := sv.ActivityOptions{Queue: options.Queue, StartToCloseTimeout: options.StartToCloseTimeout, ScheduleToStartTimeout: options.ScheduleToStartTimeout, HeartbeatTimeout: options.HeartbeatTimeout}
 	p := options.RetryPolicy
-	if p.MaxAttempts != 0 || p.InitialInterval != 0 || p.BackoffCoefficient != 0 {
-		result.RetryPolicy = &retry.Policy{MaxAttempts: p.MaxAttempts, InitialInterval: p.InitialInterval, MaxInterval: 100 * p.InitialInterval, Multiplier: p.BackoffCoefficient}
+	if p.InitialInterval == 0 {
+		p.InitialInterval = time.Second
 	}
-	return result
+	if p.BackoffCoefficient == 0 {
+		p.BackoffCoefficient = 2
+	}
+	return sv.ActivityOptions{
+		Queue:                  options.Queue,
+		StartToCloseTimeout:    options.StartToCloseTimeout,
+		ScheduleToStartTimeout: options.ScheduleToStartTimeout,
+		HeartbeatTimeout:       options.HeartbeatTimeout,
+		RetryPolicy: &retry.Policy{
+			MaxAttempts:     p.MaxAttempts,
+			InitialInterval: p.InitialInterval,
+			Multiplier:      p.BackoffCoefficient,
+		},
+	}
 }
 
 func (e *Engine) activityOptionsForClass(class string, options engine.ActivityOptions) engine.ActivityOptions {
