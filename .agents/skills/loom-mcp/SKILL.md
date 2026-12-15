@@ -387,8 +387,9 @@ including during response reads. See `docs/embeddings.md`.
 - Use Loom's `expr.ValueContext` to select, resolve, synthesize and project
   payload examples. Keep integer tokens exact in both `ExampleJSON` and
   `ExampleInput`. Test generated codecs, hidden injected fields and union errors.
-- Temporary MCP roots use `expr.PrepareValidateFinalize`. Collect imports via
-  Loom's codegen API and keep the `Any` exception tied to Loom #1092.
+- Temporary MCP roots use `expr.PrepareValidateFinalize`. Use
+  `codegen.GatherAttributeImports` for all types, including `Any`. Loom accounts
+  for map keys and custom Go types when deciding whether to import its runtime.
 - Use `ResolveErrorResponse`'s `ServiceError` for MCP flags, including generated
   owners. Never include instance IDs.
 - Generation-time JSON embedded in MCP Go source must use
@@ -1010,7 +1011,7 @@ including during response reads. See `docs/embeddings.md`.
 ## Command Reminders
 
 ```bash
-go install github.com/CaliLuke/loom/cmd/loom@v1.15.0-alpha.1
+go install github.com/CaliLuke/loom/cmd/loom@v1.15.0-alpha.2
 loom version
 loom gen <module-import-path>/design
 loom example <module-import-path>/design

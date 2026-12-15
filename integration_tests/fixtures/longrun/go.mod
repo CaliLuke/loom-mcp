@@ -3,7 +3,7 @@ module example.com/longrun
 go 1.27.5
 
 require (
-	github.com/CaliLuke/loom v1.15.0-alpha.1
+	github.com/CaliLuke/loom v1.15.0-alpha.2
 	github.com/CaliLuke/loom-mcp/v2 v2.0.1
 	github.com/aws/aws-sdk-go-v2 v1.49.1
 	github.com/aws/aws-sdk-go-v2/service/bedrockruntime v1.65.0

@@ -140,6 +140,23 @@ func TestGatherAttributeImportsAdditionalAny(t *testing.T) {
 	require.Equal(t, "loom", imports[0].Name)
 }
 
+func TestGatherAttributeImportsAnyWithoutRuntime(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		att  *expr.AttributeExpr
+	}{
+		{"map key", &expr.AttributeExpr{Type: &expr.Map{
+			KeyType:  &expr.AttributeExpr{Type: expr.Any},
+			ElemType: &expr.AttributeExpr{Type: expr.String},
+		}}},
+		{"Go type override", &expr.AttributeExpr{Type: expr.Any, Meta: expr.MetaExpr{"struct:field:type": {"string"}}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Empty(t, GatherAttributeImports("example.org/demo/gen", tc.att))
+		})
+	}
+}
+
 // genValidGenPkg generates valid generation package paths.
 func genValidGenPkg() gopter.Gen {
 	return gen.OneConstOf(

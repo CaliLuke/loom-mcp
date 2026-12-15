@@ -879,8 +879,9 @@ response headers.
 
 ## Module Dependency
 
-`loom-mcp` pins `github.com/CaliLuke/loom v1.15.0-alpha.1`. Upgrading from v1.14.0
-requires no regeneration. If you use durable tasks, follow the
+`loom-mcp` pins `github.com/CaliLuke/loom v1.15.0-alpha.2`. See the
+[`Any` import fix](dependencies.md#loom-v1150-alpha2-adoption) for regeneration
+guidance. If you use durable tasks, follow the
 [Selvedge migration instructions](dependencies.md#loom-v1150-alpha1-adoption).
 MCP authorization remains application-owned.
 

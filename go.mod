@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	cloud.google.com/go/auth v0.24.6
-	github.com/CaliLuke/loom v1.15.0-alpha.1
+	github.com/CaliLuke/loom v1.15.0-alpha.2
 	github.com/CaliLuke/selvedge v0.9.0
 	github.com/anthropics/anthropic-sdk-go v1.84.0
 	github.com/aws/aws-sdk-go-v2 v1.49.1

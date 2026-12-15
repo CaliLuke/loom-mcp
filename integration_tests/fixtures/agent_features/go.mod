@@ -3,7 +3,7 @@ module example.com/agentfeatures
 go 1.27.5
 
 require (
-	github.com/CaliLuke/loom v1.15.0-alpha.1
+	github.com/CaliLuke/loom v1.15.0-alpha.2
 	github.com/CaliLuke/loom-mcp/v2 v2.0.1
 	github.com/CaliLuke/selvedge v0.9.0
 	github.com/stretchr/testify v1.12.1

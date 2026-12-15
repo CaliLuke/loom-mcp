@@ -175,7 +175,7 @@ introducing another implementation. Resolve the source that consumers see with
    standalone example in the receiving project's terms. A possible extension
    needs a general use case and separate authorization for upstream development.
 
-### Reuse baseline for v1.15.0-alpha.1
+### Reuse baseline for v1.15.0-alpha.2
 
 - [Tool examples](../codegen/agent/specs_examples.go) use Loom's
   `ValueContext` for selection, synthesis, resolution and JSON projection.
@@ -188,10 +188,11 @@ introducing another implementation. Resolve the source that consumers see with
   `expr.PrepareValidateFinalize`. Construction errors stop the build before
   entering Loom's isolated evaluation session.
 - [Import helpers](../codegen/shared/import_utils.go) delegate path resolution
-  and import collection to Loom. Remove the extra walk for `Any` once a pinned
-  release resolves [Loom #1092](https://github.com/CaliLuke/loom/issues/1092)
-  and [generated Any tools compile](../codegen/agent/any_types_compile_test.go)
-  with Loom's imports alone.
+  and import collection to Loom. Since [Loom #1092](https://github.com/CaliLuke/loom/issues/1092),
+  the collector includes the runtime for `loom.JSONValue`. Check that
+  [generated Any tools compile](../codegen/agent/any_types_compile_test.go)
+  and that [plain Go map keys and type overrides](../codegen/shared/import_utils_test.go)
+  introduce no unused runtime imports.
 - [Selvedge activity registration](../runtime/agent/engine/selvedge/activities.go)
   uses Loom's caller-owned registry with the existing raw JSON contract.
   [Dispatch](../runtime/agent/engine/selvedge/activity_execution.go) binds each

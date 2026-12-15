@@ -57,8 +57,8 @@ github.com/Azure/go-ansiterm v0.0.0-20261013165250-51075c6ea6bc h1:58s5YzGPNAP7+
 github.com/Azure/go-ansiterm v0.0.0-20261013165250-51075c6ea6bc/go.mod h1:DMNF6Kxv+EcuUvVuNkvC3f+BjEEmc/Fn9aU+qiD8zpU=
 github.com/BurntSushi/toml v0.3.1/go.mod h1:xHWCNGjB5oqiDr8zfno3MHue2Ht5sIBksp03qcyfWMU=
 github.com/BurntSushi/xgb v0.0.0-20160522181843-27f122750802/go.mod h1:IVnqGOEym/WlBOVXweHU+Q+/VP0lqqI8lqeDx9IjBqo=
-github.com/CaliLuke/loom v1.15.0-alpha.1 h1:E9dYdGRMvFs0odWjavoMpQhNUstJm68xXXFERBBPwIc=
-github.com/CaliLuke/loom v1.15.0-alpha.1/go.mod h1:Z8j8IfZOGeofgn30Ila07EKOe3dyKbut0whM8XW2N1E=
+github.com/CaliLuke/loom v1.15.0-alpha.2 h1:6ZnN7775ccRTjE4GgrKmzHm1VDD3Y3W1m79MyuzTvFs=
+github.com/CaliLuke/loom v1.15.0-alpha.2/go.mod h1:Z8j8IfZOGeofgn30Ila07EKOe3dyKbut0whM8XW2N1E=
 github.com/CaliLuke/selvedge v0.9.0 h1:2HLzvoIfQVNmjPRBkSwyphImKykf7cDfflbaWOT0Wps=
 github.com/CaliLuke/selvedge v0.9.0/go.mod h1:nO+OYh+BwaYJLDbaBYLQcuWmPi95rBAW2CuEvff6304=
 github.com/Microsoft/go-winio v0.6.4 h1:kJF2pamtYCWXf0xAT8sAkwKC0pMl2HYBrRPHAqyUc+g=
