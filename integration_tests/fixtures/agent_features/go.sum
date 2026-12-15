@@ -14,10 +14,10 @@ github.com/Azure/azure-sdk-for-go/sdk/internal v1.13.0 h1:Terj1CMW4+NY5CpWjSRkqL
 github.com/Azure/azure-sdk-for-go/sdk/internal v1.13.0/go.mod h1:7Ut2Qw9vcwpLW5Q4MBy43uSxXS7tK2yjs94OJ6j5thE=
 github.com/Azure/go-ansiterm v0.0.0-20261013165250-51075c6ea6bc h1:58s5YzGPNAP7+e1uemaL0ax/NPSeJOHdRpRIowd+JDk=
 github.com/Azure/go-ansiterm v0.0.0-20261013165250-51075c6ea6bc/go.mod h1:DMNF6Kxv+EcuUvVuNkvC3f+BjEEmc/Fn9aU+qiD8zpU=
-github.com/CaliLuke/loom v1.14.0 h1:gEa7GBgKV3Zgb/6OBWb6XJTp6XXB1S2fP4kO9/w+6ds=
-github.com/CaliLuke/loom v1.14.0/go.mod h1:m0PJnjUK9MOow6SnCsyx1wKdnOUlE6nUUdtAtmoiaw0=
-github.com/CaliLuke/selvedge v0.8.1 h1:LNcpZUDNAhSIPuJMxJMvR1rRT6beE/dyK2IqxA80Cdg=
-github.com/CaliLuke/selvedge v0.8.1/go.mod h1:nO+OYh+BwaYJLDbaBYLQcuWmPi95rBAW2CuEvff6304=
+github.com/CaliLuke/loom v1.15.0-alpha.1 h1:E9dYdGRMvFs0odWjavoMpQhNUstJm68xXXFERBBPwIc=
+github.com/CaliLuke/loom v1.15.0-alpha.1/go.mod h1:Z8j8IfZOGeofgn30Ila07EKOe3dyKbut0whM8XW2N1E=
+github.com/CaliLuke/selvedge v0.9.0 h1:2HLzvoIfQVNmjPRBkSwyphImKykf7cDfflbaWOT0Wps=
+github.com/CaliLuke/selvedge v0.9.0/go.mod h1:nO+OYh+BwaYJLDbaBYLQcuWmPi95rBAW2CuEvff6304=
 github.com/Microsoft/go-winio v0.6.4 h1:kJF2pamtYCWXf0xAT8sAkwKC0pMl2HYBrRPHAqyUc+g=
 github.com/Microsoft/go-winio v0.6.4/go.mod h1:1xl5JXG4ze/m74GH6Dc4Mwxfc3VL5siRVQjIAlHH07U=
 github.com/anthropics/anthropic-sdk-go v1.84.0 h1:mnAhggc5H5A98JYmhQELT+j4J89PYBFKnnSvUTNwNd8=

@@ -877,7 +877,10 @@ response headers.
 
 ## Module Dependency
 
-`loom-mcp` pins `github.com/CaliLuke/loom v1.14.0`. Regenerate service and client code when upgrading. MCP authorization remains application-owned.
+`loom-mcp` pins `github.com/CaliLuke/loom v1.15.0-alpha.1`. Upgrading from v1.14.0
+requires no regeneration. If you use durable tasks, follow the
+[Selvedge migration instructions](dependencies.md#loom-v1150-alpha1-adoption).
+MCP authorization remains application-owned.
 
 Defaults must satisfy their effective constraints, including inherited bounds and enums. Alpha.3 rejects invalid defaults instead of allowing recovery-example generation to replace them.
 

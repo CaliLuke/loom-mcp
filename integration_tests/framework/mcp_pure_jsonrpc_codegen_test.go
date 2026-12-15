@@ -29,7 +29,7 @@ func TestLoomGen_MCPServiceWithoutJSONRPCDesign(t *testing.T) {
 go 1.27.5
 
 require (
-	github.com/CaliLuke/loom v1.14.0
+	github.com/CaliLuke/loom v1.15.0-alpha.1
 	github.com/CaliLuke/loom-mcp/v2 v2.0.0
 )
 

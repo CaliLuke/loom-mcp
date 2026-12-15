@@ -5534,10 +5534,10 @@ For local backend development, use `make selvedge-local` with optional
 pinned release in both root and agent_features modules.
 `make selvedge-status` fails unless both select that remote version.
 
-The pinned Selvedge v0.8.1 release requires Go 1.27.3 or later and uses the
-v0.7.0 database schema, so this upgrade needs no schema migration. Automatic
-migration from earlier development schemas is not supported;
-finish existing runs on the previous deployment before switching to a new
+Selvedge v0.9.0 applies [migration `20261214000000`](dependencies.md#loom-v1150-alpha1-adoption)
+to SQLite and PostgreSQL on `App.Start` by default. If you disable automatic
+migrations, apply it before startup. For development schemas predating v0.7.0,
+finish existing runs on the previous deployment before switching to a fresh
 database. Retain the old database for any required historical inspection.
 Selvedge's OpenTelemetry hooks emit completed spans for each lifecycle callback;
 correlate them by workflow and command IDs across suspension and worker handoff.

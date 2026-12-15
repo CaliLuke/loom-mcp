@@ -10,7 +10,7 @@ in two places.
 - Loom CLI pinned to the repository's supported release:
 
 ```bash
-go install github.com/CaliLuke/loom/cmd/loom@v1.14.0
+go install github.com/CaliLuke/loom/cmd/loom@v1.15.0-alpha.1
 loom version
 ```
 

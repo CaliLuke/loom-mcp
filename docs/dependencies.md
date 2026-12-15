@@ -5,13 +5,13 @@ and MongoDB and Redis server releases. Resolve versions from module metadata,
 upstream release tags, and the Docker official-images manifests. Pin concrete
 versions and verify upgrades with the full framework and Docker test suites.
 
-Dependency baseline for the 2026-12-13 refresh:
+Dependency baseline as of 2026-12-15
 
 | Dependency | Version |
 | --- | --- |
 | Go | 1.27.5 |
-| Selvedge | v0.8.1 |
-| Loom | v1.14.0 |
+| Selvedge | v0.9.0 |
+| Loom | v1.15.0-alpha.1 |
 | MCP Go SDK | v1.9.1 |
 | MongoDB server / Go driver | 9.0.9-resolute / v2.11.0 |
 | Redis server / Go client | 8.12.2 / github.com/redis/go-redis/v9 v9.24.1 |
@@ -78,6 +78,18 @@ for the startup refusal observed with 9.0.2 on the hosted Docker runner.
 
 Staticcheck v0.8.2 is built with the stable `golang.org/x/tools v0.54.0` importer
 for Go 1.27.5 export-data support. `make tools` verifies both versions.
+
+## Loom v1.15.0-alpha.1 adoption
+
+This [Loom prerelease](https://github.com/CaliLuke/loom/releases/tag/v1.15.0-alpha.1)
+upgrades Selvedge to v0.9.0. Applications moving from Loom v1.14.0 can keep
+their existing designs and generated code.
+
+Selvedge applies migration `20261214000000` to SQLite and PostgreSQL at startup
+by default. Allow time for a one-time count of existing workflow history.
+If you manage migrations externally, apply the
+[SQL migrations for your database](https://github.com/CaliLuke/selvedge/tree/v0.9.0/internal/migrations/sql)
+in order through `20261214000000` before starting the upgraded application.
 
 ## Loom v1.14.0 adoption
 

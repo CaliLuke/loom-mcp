@@ -414,8 +414,9 @@ including during response reads. See `docs/embeddings.md`.
   bind its own executor. Preserve concrete Temporal signatures and Selvedge JSON
   payloads, names, and scheduling options so saved histories continue to replay.
 - Available engine adapters are `inmem`, `temporal`, and `selvedge`.
-  Selvedge v0.8.1 requires Go 1.27.3 and retains the v0.7.0 database schema;
-  earlier development schemas have no automatic migration. Complete old runs
+  Selvedge v0.9.0 applies migration `20261214000000` at startup by default.
+  Apply it before startup if managing SQLite or PostgreSQL migrations externally.
+  Development schemas predating v0.7.0 have no automatic migration. Complete old runs
   before switching databases. Lifecycle tracing emits completed callback spans, correlated by
   workflow/command IDs. Old histories lack verifiable cancellation targets when
   that metadata was not recorded.
@@ -993,7 +994,7 @@ including during response reads. See `docs/embeddings.md`.
 ## Command Reminders
 
 ```bash
-go install github.com/CaliLuke/loom/cmd/loom@v1.14.0
+go install github.com/CaliLuke/loom/cmd/loom@v1.15.0-alpha.1
 loom version
 loom gen <module-import-path>/design
 loom example <module-import-path>/design
