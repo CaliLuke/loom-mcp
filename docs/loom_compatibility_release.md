@@ -118,8 +118,9 @@ the workspace module checksums in `go.work.sum`. Commit `go.work.sum` with the
 `go.mod` and `go.sum` changes. `make verify-generated` fails when `go.work.sum`
 is incomplete.
 
-The root, assistant, SDK bridge consumer, quickstart, and agent-features modules
-must require the same Loom release. No Loom replacement can remain:
+Update the longrun fixture separately while `make loom-remote` omits it.
+The root, assistant, longrun, SDK bridge consumer, quickstart and agent-features
+modules must require the same Loom release without local replacements.
 
 ```bash
 rg -n 'github.com/CaliLuke/loom v|replace github.com/CaliLuke/loom' \
@@ -141,11 +142,10 @@ make ci
 Inspect the final diff and module graph:
 
 ```bash
-go list -m github.com/CaliLuke/loom
-go -C quickstart list -m github.com/CaliLuke/loom
-go -C integration_tests/fixtures/assistant list -m github.com/CaliLuke/loom
-GOWORK=off go -C integration_tests/fixtures/sdkbridge_consumer list -m github.com/CaliLuke/loom
-go -C integration_tests/fixtures/agent_features list -m github.com/CaliLuke/loom
+for mod in go.mod quickstart/go.mod integration_tests/fixtures/*/go.mod; do
+  echo "$mod"
+  GOWORK=off go -C "$(dirname "$mod")" list -m github.com/CaliLuke/loom
+done
 git status --short --branch
 ```
 
@@ -153,3 +153,78 @@ The compatibility change is ready only when local candidate verification and
 published-tag parity both pass. Include the Loom commit, Loom tag, generated
 diff summary, exact verification commands, and any compatibility impact in the
 pull request or release notes.
+
+## Review Loom reuse
+
+For each upgrade, inspect the published API and revisit older helpers, including
+ones outside the release diff. For new work, check the relevant area before
+introducing another implementation. Resolve the source that consumers see with
+`GOWORK=off go list -m -f '{{.Dir}}' github.com/CaliLuke/loom` in remote mode.
+
+1. Compare the local contract with the public API. Read the change that
+   introduced the local behavior and the tests that protect it. Look for newer
+   APIs in generation, validation, error handling and execution.
+2. Exercise both paths on the same inputs. For generators, compile the output
+   and check the wire value. For durable execution, check recorded history and
+   replay. Distinguish a helper comparison from an end-to-end test.
+3. Record what can move to an existing API, what needs a general framework
+   capability, and what must remain application or protocol policy. Update the
+   findings below with evidence and a removal condition. Retire resolved items.
+4. Keep independent refactors separate from the bump. Check for an upstream
+   report before filing a confirmed defect or necessary workaround. Use a
+   standalone example in the receiving project's terms. A possible extension
+   needs a general use case and separate authorization for upstream development.
+
+### Findings from v1.15.0-alpha.1
+
+**Prioritize tool examples and error metadata.**
+
+- [Tool examples](../codegen/agent/specs_builder_misc.go) predate Loom's
+  [example canonicalizer](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/expr/example_canonicalization.go).
+  In [AuthoredPayloadExample](../codegen/agent/tests/testscenarios/authored_payload_example.go),
+  change `limit` to `Int64` and set its example to `9007199254740993`.
+  On both v1.14.0 and v1.15.0-alpha.1 the generated schema kept the integer
+  but `ExampleJSON` contained `9007199254740992`. The local helper decodes
+  through `any` before rewriting unions. In separate helper probes it wrapped
+  an untagged string and kept `field:wire` as the key. Loom preserved the
+  string and integer and used `wire`. Evaluate
+  `expr.CanonicalizeExample` before any lossy JSON conversion and
+  `ValueContext.ProjectJSON` for validated projection. Preserve
+  [authored examples, hidden injected fields and tool/path errors](../codegen/agent/tests/golden_authored_payload_example_test.go).
+  Canonicalization alone can return an unmatched example unchanged.
+- [MCP error data](../runtime/mcp/error_data.go) resolves the owner and then
+  asserts a concrete type. A named owner exposing a matching
+  `LoomServiceError()` lost its temporary and timeout flags in that assertion.
+  [Loom's resolved response](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/pkg/error_response.go)
+  already supplies `ServiceError` with both flags. Use that field when adopting
+  the behavior. Keep [instance IDs private](../runtime/mcp/error_data_test.go)
+  and preserve [ownership across joins](../runtime/mcp/error_ownership_test.go).
+
+**Reduce duplicate generator code.**
+
+- [Import helpers](../codegen/shared/import_utils.go) date to 2025. Loom added
+  [both helpers](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/codegen/import.go)
+  in March 2026. `JoinImportPath` has an identical body and matched nine path
+  combinations. Delegate path resolution directly. Loom already traverses
+  recursive types and unions. Retain the `Any` runtime import until
+  [Loom #1092](https://github.com/CaliLuke/loom/issues/1092) is resolved in a
+  pinned release and [generated Any tools compile](../codegen/agent/any_types_compile_test.go)
+  with Loom's imports alone.
+- [Temporary root validation](../codegen/shared/expr_builder_base.go) manually
+  swaps global state and runs three passes. Prefer
+  [`expr.PrepareValidateFinalize`](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/expr/root_runner.go).
+  Preserve [pending diagnostics and caller state](../codegen/shared/expr_builder_base_test.go)
+  and check that invalid roots never finalize.
+
+**Consider a framework extension for activity adapters.** Loom already owns
+the [typed activity contracts](../runtime/agent/engine/activity.go). Its
+[Selvedge registration](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/execution/selvedge/activities.go)
+requires typed handlers. A general adapter for type-erased registrations
+could share [JSON invocation](../runtime/agent/engine/internal/activity/handler.go)
+and [option conversion](../runtime/agent/engine/selvedge/activity_options.go)
+for callers using the same backend. Require equivalent payloads, per-call overrides, retry caps
+and replay before replacing either. Keep class defaults and heartbeat context
+local. The [workflow roles](https://github.com/CaliLuke/loom/blob/v1.15.0-alpha.1/docs/execution.md#durable-workflow-roles)
+lack signals, queries, cancellation and child workflows. Those capabilities
+still require the native engine, including cancellation for
+[MCP tasks](../runtime/mcp/tasks/engine.go).

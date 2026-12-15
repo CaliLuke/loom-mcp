@@ -26,6 +26,12 @@ Use this skill for `loom-mcp` work in this repo. Keep `AGENTS.md` short and keep
 6. Implement or refactor non-generated logic.
 7. Verify with formatting, lint, and relevant tests.
 
+Before adding general-purpose behavior or upgrading Loom, follow the
+[Loom reuse review](../../../docs/loom_compatibility_release.md#review-loom-reuse).
+Check the published API against existing helpers and their original tests.
+Identify code that can delegate today, capabilities worth generalizing
+upstream, and the protocol or agent policy that must remain local.
+
 ## Planning Quality Rules
 
 - Multi-file or multi-layer plans must start with a current-contract inventory

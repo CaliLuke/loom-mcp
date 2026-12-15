@@ -74,6 +74,11 @@ gh release view vX.Y.Z --repo CaliLuke/loom
 
 ## 4. Pin loom-mcp to the published Loom release and prove parity
 
+For a published dependency upgrade, start here and stay in the consumer
+repository. Run the [Loom reuse review](../../../docs/loom_compatibility_release.md#review-loom-reuse)
+against the selected tag. Revisit older implementations even when the release
+notes do not mention them. Report unrelated adoption opportunities separately.
+
 Set `REMOTE_VERSION` in `scripts/loom_core_mode.sh` to the published tag. Then
 restore and verify remote mode:
 
@@ -83,8 +88,9 @@ make regen-quickstart
 make loom-status
 ```
 
-Ensure the root module, assistant fixture, SDK bridge consumer fixture,
-quickstart, and agent-features fixture all require `vX.Y.Z`. Ensure that none
+Update the longrun fixture separately while `make loom-remote` omits it.
+Ensure the root module, assistant, longrun, SDK bridge consumer, quickstart
+and agent-features modules all require the published tag. Ensure that none
 retain a Loom `replace`. Commit the `go.work.sum` checksums that
 `make loom-remote` records with the module changes. Update README, docs, and
 repo-local skills when the new dependency or behavior changes their contract.
@@ -94,7 +100,7 @@ make ci
 ```
 
 Inspect the final diff and verify each module resolves the released tag with
-`go list -m github.com/CaliLuke/loom` (using `-C` for nested modules).
+`GOWORK=off go list -m github.com/CaliLuke/loom` (using `-C` for nested modules).
 
 Run `make qualification` in addition only when the change affects compaction
 qualification, statistical evaluation or full growth contracts. The exhaustive
