@@ -1,357 +1,115 @@
 # Roadmap
 
-Updated 2026-10-27.
+Updated 2026-12-17. Track individual defects in
+[open GitHub issues](https://github.com/CaliLuke/loom-mcp/issues?q=is%3Aissue+is%3Aopen).
 
-This is the single source of truth for planned work that is not complete.
-GitHub issues remain the source of truth for individual defects. Product and
-architecture work belongs here instead of in separate plan files.
-
-## Planning rules
-
-- Start each batch with a current-contract inventory naming the affected
-  structs, files, generated surfaces and invariants.
-- Add a real client, generated-code or runtime contract test before changing
-  behavior.
-- Treat design packages as source. Regenerate `gen/`; never edit it directly.
-- Keep workstreams separate unless one strictly depends on another.
-- Remove a workstream from this document when its full verification ladder is
-  green.
-
-## Ready workstreams
-
+## Ready for implementation
 
 ### Durable cross-workflow continuations
 
-Source: `goadesign/goa-ai` `v0.76.11` and its continuation fixes.
+Allow a workflow to finish successfully while waiting for clarification,
+confirmation, typed input, answers to questions or external tool results.
+Resume the pending request in a new workflow on the current worker release.
 
-Current gap:
+- Persist an immutable, versioned suspension in application-owned storage.
+  Bind it to the session, predecessor run, turn, pending request, model tool
+  call, runtime execution and required tools.
+- Add `Continue` and `StartContinuation`. Atomically claim the suspension
+  for one successor run and reject duplicate responses.
+- Restore the transcript and outstanding bounded-result chains. Revalidate
+  payloads, results, terminal policies and tool registrations before
+  scheduling work.
 
-- Clarification, confirmation, typed-input and external-tool waits keep the
-  current workflow open and resume through engine signals.
-- The runtime has no immutable suspension contract, `Continue` API or
-  `StartContinuation` API for resuming work in a new workflow.
-- Terminal policy fields live in `RunInput.Policy`; continuations must copy and
-  revalidate them.
-
-Implement:
-
-- Complete a workflow successfully when it requires clarification,
-  confirmation, typed input, questions or external tool results.
-- Store an immutable, versioned suspension in application-owned persistent
-  storage.
-- Add `Continue` and `StartContinuation` client APIs that start a new workflow
-  on the current worker release.
-- Bind the session, predecessor run, new run, turn, pending request, original
-  model tool-call identity, runtime execution identity and required tools
-  exactly.
-- Restore the transcript and outstanding bounded-result chains as the
-  successor run's replay seed.
-- Revalidate saved payloads, results, terminal policies and tool registrations
-  before scheduling successor work.
-- Claim each suspension atomically. Duplicate responses must fail closed.
-
-Primary owners:
-
-- `runtime/agent/runtime`
-- `runtime/agent/engine`
-- `features/session`
-- `features/runlog`
-- agent DSL, expressions and generated registrations
-- `integration_tests/fixtures/agent_features`
-
-Proof:
-
-- Focused contracts cover version checks, binding mismatches, duplicate claims
-  and revalidation failures.
-- Generated acceptance scenarios cover every supported wait type.
-- A real Temporal worker-replacement test proves that a continuation created by
-  one worker release resumes on the next release without keeping the old
-  workflow open.
-
-## Product decisions before engineering
-
-These gaps are real, but implementation should not start until the named
-decision has a concrete consumer.
-
-### MCP OAuth transport follow-ups
-
-Decision: choose which layer owns operation-specific HTTP authentication
-responses. The generated `MCPAdapter` can inspect `TokenInfo.Scopes`, but an MCP
-method handler has no `http.ResponseWriter`. The official SDK's bearer
-middleware can emit 401 and 403 responses, but it runs before `tools/call` is
-decoded and accepts only one static required-scope set.
-
-Do not add tool-level scope enforcement until one of these contracts is
-accepted:
-
-- the official SDK exposes a transport hook for operation-specific scope
-  checks; or
-- `loom-mcp` owns an outer HTTP middleware that parses and restores MCP request
-  bodies before the SDK.
-
-If approved:
-
-- Add tool-level `RequireScope(...)`.
-- Return an RFC 6750 403 `insufficient_scope` challenge with the minimum scopes
-  required for the operation and the Protected Resource Metadata URL.
-- Preserve the current 401 discovery path for missing and invalid tokens.
-- Replace the split `RequireBearerToken` and `WithOAuthChallenge` path only if
-  the chosen owner can also emit the advisory `error="invalid_token"`
-  parameter.
-- Add OIDC issuer discovery only when a concrete client requires it. Prefer
-  advertising the issuer over proxying its discovery document.
-
-Client ID Metadata Documents require no protected-resource implementation in
-`loom-mcp`. The authorization server advertises support through
-`client_id_metadata_document_supported` in its Authorization Server Metadata,
-and the MCP client hosts its own metadata document. Do not emit the
-non-standard `client_registration_types_supported` field in Protected Resource
-Metadata.
-
-Proof after the transport decision:
-
-- Start each protocol change with a client-versus-framework test against the
-  bundled specification.
-- Cover missing tokens, insufficient scopes, sufficient scopes and each
-  supported discovery configuration.
-
-### Generated agent evaluations
-
-Source: `goadesign/goa-ai` `v0.78.6`, especially `eval/` and
-[`docs/evals.md`](https://github.com/goadesign/goa-ai/blob/v0.78.6/docs/evals.md).
-
-Decision: agree on the local DSL, package ownership, judge contract, report
-format and generated command boundary before implementation. The upstream
-design is input to that discussion, not an accepted local architecture.
-
-Current gap:
-
-- `loom-mcp` has framework tests and generated acceptance fixtures, but no
-  product eval DSL, generated eval suites, evidence collector, model judge or
-  programmatic eval runner.
-
-If approved:
-
-- Add evaluation DSL and expressions for suites, scenarios, descriptions,
-  typed inputs, tags and timeouts.
-- Generate `gen/evals/<suite>` contracts with one hook per scenario, validated
-  concrete inputs and typed access to the agent's generated tool contracts.
-- Add a programmatic runner with scenario/tag selection, bounded concurrency,
-  timeouts, deterministic checks, model-judged claims and JSON reports.
-- Add evidence collection for assistant output, canonical tool calls, nested
-  child calls, confirmation state and terminal workflow phase.
-- Add typed tool expectations using generated payload and result codecs.
-- Generate an application-owned `cmd/<suite>-evals` example once without
-  overwriting later edits.
-- Add an integration fixture that runs a real generated agent evaluation.
-
-Primary owners:
-
-- new top-level `eval`, `eval/dsl`, `eval/expr`, `eval/codegen`,
-  `eval/evidence` and `eval/judge` packages
-- agent codegen data needed to expose reachable tool contracts
-- a generated evaluation integration fixture
-- `docs/`
-
-Proof:
-
-- DSL tests reject invalid names, missing descriptions, invalid timeouts and
-  unsupported input shapes.
-- Generated suites compile and fail compilation when a scenario hook is
-  missing.
-- Runner tests cover filtering, concurrency, timeout, malformed results,
-  infrastructure errors, judge verdicts, report JSON and failing exit status.
-- Evidence tests cover causal child-tool ordering, duplicate IDs, malformed
-  events, terminal states and typed argument/result checks.
-- The fixture executes through both the programmatic runner and generated
-  command.
-
-Keep environment simulation separate from this first contract. Evals measure
-agent behavior; simulation controls faults and responses.
-
-### Persistent session state
-
-Decision: choose the state-store contract and required scopes: session, user,
-application and temporary run state.
-
-If approved:
-
-- Keep state separate from long-term memory and transcript storage.
-- Replace `noopAgentState` with a runtime-backed implementation when configured.
-- Record mutations through hook/run events for replay and debugging.
-- Add durable Mongo support only after the core contract is stable.
+Test version and identity mismatches, duplicate claims and revalidation
+failures. Cover every wait type in the generated agent fixture. Verify with
+a real Temporal worker replacement that the original workflow closes before
+the next release resumes the request.
 
 ### A2A protocol interoperability
 
-Accepted as a product goal; the
-[A2A interoperability design](docs/wips/a2a_interoperability_design.md) records
-the reviewed V1 contract and checked formal models. Implementation has not started.
+Implement the [A2A V1 design](docs/wips/a2a_interoperability_design.md).
 
-The proposal exposes selected agents through Agent Cards and a separate A2A
-handler, and consumes remote agents through explicit task tools. Runtime
-correlation stays server-side by default. A2A ownership remains separate from
-MCP codegen.
+- Add runtime support for durable admission, acknowledged clarification and
+  cancellation evidence.
+- Expose selected agents through Agent Cards and a separate A2A handler.
+  Keep runtime correlation identifiers server-side by default.
+- Allow callers to use remote agents through explicit task tools.
+- Verify interoperability with an independent client and server.
 
-### Durable long-term-memory backends
+## Waiting on upstream support
 
-Decision: choose a real storage and retrieval requirement.
+### MCP task notifications
 
-If approved:
+Add `notifications/tasks` for subscribed clients once the Go SDK can handle
+task IDs on `subscriptions/listen` and send notifications to those streams.
+Track [Go SDK issue #1559](https://github.com/modelcontextprotocol/go-sdk/issues/1559).
 
-- Add a Postgres-backed `memory.Service`.
-- Add Mongo or provider/RAG-backed services only for a concrete deployment.
-- Decide whether automatic ingest is runtime policy or an application
-  callback/interceptor.
+## Decisions needed before implementation
 
-### Evaluation environment simulation
+### MCP OAuth transport
 
-Decision: define the deterministic fault model needed by eval consumers.
+Choose who can enforce scopes for individual operations and write the HTTP
+response. The options are an SDK transport hook or outer middleware that
+parses and restores the request body before SDK dispatch.
 
-If approved:
+- If approved, add tool-level `RequireScope(...)`. Return a 403
+  `insufficient_scope` challenge with the minimum scopes and protected
+  resource metadata URL.
+- Preserve 401 discovery for missing and invalid tokens. Replace the split
+  middleware only if the new handler can emit `error="invalid_token"` for
+  invalid credentials.
+- Test missing tokens, insufficient and sufficient scopes, and discovery
+  with a real client against the bundled specification.
+- Consider OIDC issuer discovery only when a client requires it. Prefer
+  advertising the issuer over proxying its discovery document.
 
-- Add interceptor-backed tool errors, fixed responses, argument predicates and
-  latency.
-- Keep probabilistic behavior explicitly seeded and report the seed.
-- Reuse real runtime and generated fixtures instead of building a fake agent
-  framework.
+### Persistent session state
+
+Choose which state scopes to support across sessions, users, applications
+and individual runs. Define a store separate from memory and transcripts,
+replace `noopAgentState` when configured, and record mutations for replay.
+Add MongoDB persistence once the contract is stable.
+
+### Durable long-term memory
+
+Identify a deployment's storage and retrieval needs before adding a
+PostgreSQL-backed `memory.Service`. Consider MongoDB or a retrieval provider
+only for a concrete deployment. Decide whether the runtime or an application
+callback should trigger automatic ingestion.
 
 ### Artifact scoping and versioning
 
-Decision: require a cross-session user-file or versioned-asset use case.
-
-If approved, add named versions and user/session scopes without changing
-run-scoped artifacts.
+Confirm a need for cross-session files or versioned assets before adding
+named versions and user or session scopes. Preserve run-scoped artifacts.
 
 ### Live bidirectional multimodal sessions
 
-Decision: require a voice/video product target.
-
-If approved, design a separate live-session interface with explicit binary
-media transport. Reuse interruption and stream concepts without stretching
-the current event-stream contract.
+Identify a voice or video use case before designing a live-session interface
+with binary media transport and interruption support.
 
 ### Agent configuration and generic runners
 
-Decision: document generic YAML/Agent Config and web/API runners as non-goals,
-or name a consuming workflow.
+Decide whether a workflow needs YAML agent configuration or generic web and
+API runners. If so, compile the inputs into existing design and runtime
+contracts.
 
-If approved, compile the new input form into existing design and runtime
-contracts rather than creating a second runtime.
+### Resources and prompts for tool-only MCP clients
 
-### Resources-as-tools compatibility
+Confirm which capabilities a tool-only client needs before adding opt-in
+tools. Reuse native handlers, authorization and visibility rules.
 
-Decision: confirm a tool-only MCP client that must consume resources.
+- For resources, expose `list_resources` and `read_resource` with URI-template
+  matching and safe binary encoding.
+- For prompts, expose `list_prompts` and `get_prompt` with native arguments and
+  structured messages.
 
-If approved:
+### MCP tasks for resources and prompts
 
-- Keep MCP resources as the source of truth.
-- Expose opt-in `list_resources` and `read_resource` compatibility tools.
-- Route bridge calls through the same authorization, visibility, URI-template
-  matching and resource implementation as native resource requests.
-- Encode binary content safely without duplicating application handlers.
+Decide whether to extend task support to resource reads or prompt requests.
 
-### Prompts-as-tools compatibility
+### MCP client configuration export
 
-Decision: confirm a tool-only MCP client that must consume prompts.
-
-If approved:
-
-- Keep MCP prompts as the source of truth.
-- Expose opt-in `list_prompts` and `get_prompt` compatibility tools.
-- Preserve prompt arguments, structured messages, authorization and visibility.
-- Reuse native prompt providers rather than duplicating application handlers.
-
-### MCP background tasks
-
-Decision: adopt the current successor to SEP-1686 after validating the bundled
-MCP specification and official Go SDK support.
-
-If approved:
-
-- Expose protocol-native task creation, status, progress and result retrieval
-  for long-running tools.
-- Map task lifecycle onto the existing runtime and engine instead of adding a
-  second scheduler.
-- Preserve durable behavior with Temporal and state the weaker in-memory
-  guarantees explicitly.
-- Add resources or prompts only after the tool contract is stable.
-
-### MCP client-configuration export
-
-Decision: choose ownership between the Loom CLI and `loom-mcp` codegen.
-
-If approved:
-
-- Export standard `mcpServers` JSON for stdio-launched generated servers.
-- Support command, arguments, environment and explicit file or stdout output.
-- Emit absolute executable paths where clients require them.
-- Do not edit client configuration files implicitly; client-specific merge
-  helpers remain follow-up work.
-
-## Open architecture issues
-
-- [#276: replace large generated SDK servers with a typed runtime bridge](https://github.com/CaliLuke/loom-mcp/issues/276)
-- [#275: support capability-aware projection of rich `ToolSpec` features](https://github.com/CaliLuke/loom-mcp/issues/275)
-- [#271: enrich SDK transport observation with parsed MCP envelope metadata](https://github.com/CaliLuke/loom-mcp/issues/271)
-
-Resolve architecture decisions before implementation where an issue changes
-ownership between generated code, runtime code and the official SDK.
-
-## Defect backlog
-
-GitHub issues are canonical; copying individual defects here would create two
-status sources. As of 2026-09-02, the repository has 59 open issues:
-
-- [28 medium-severity defects](https://github.com/CaliLuke/loom-mcp/issues?q=is%3Aissue+state%3Aopen+label%3Aseverity%3Amedium)
-- [27 low-severity defects](https://github.com/CaliLuke/loom-mcp/issues?q=is%3Aissue+state%3Aopen+label%3Aseverity%3Alow)
-- four open architecture issues listed above
-
-Fix medium-severity defects before low-severity work unless a low-severity
-defect blocks a committed workstream.
-
-## Trigger-only refactoring
-
-Do not schedule generic cleanup as an independent workstream. When a contract,
-DSL, codegen or fixture change is already in progress:
-
-- name the design source, evaluated expression, generator data, generated owner
-  and runtime consumer;
-- remove duplicate contract interpretation in the touched path;
-- keep refactoring separate from behavior changes;
-- stop if an abstraction adds more indirection than it removes.
-
-## Explicit non-goals
-
-- Do not port Goa-AI's MCP transport or generator stack. The official MCP Go
-  SDK remains the sole wire owner.
-- Do not bundle JWT/JWKS verification or an authorization server.
-- Do not add dynamic OAuth client registration.
-- Do not make agent-as-tool inline. Child agents remain real child workflows.
-- Do not claim that Temporal activities or registry tool calls run exactly
-  once.
-- Do not retain compatibility aliases indefinitely. Use explicit workflow and
-  wire migrations with fail-fast version checks.
-- Do not expose rejected model text, tool names, arguments or raw schemas in
-  public errors, telemetry or durable correction evidence.
-- Do not weaken generated codecs with repair, coercion, truncation or
-  heuristic parsing.
-
-## Verification ladder
-
-Every implemented workstream starts with focused red-green contract tests and
-ends with:
-
-1. `make loom-local`
-2. Regenerate affected outputs intentionally.
-3. `make verify-mcp-local`
-4. `make lint`
-5. `make test`
-6. `make itest`
-7. `make test-docker` when registry, persistence, Pulse or worker replacement
-   changes.
-8. `make test-stress` when concurrency or lifecycle behavior changes.
-9. `make loom-remote`
-10. `make verify-generated`
-
-Any red required gate blocks completion. Report confirmed upstream Loom
-regressions upstream rather than patching around them in this repository.
+Choose whether the Loom CLI or `loom-mcp` codegen should export `mcpServers`
+JSON for stdio servers. Include the command, arguments and environment,
+using absolute executable paths where required. Write to stdout or an
+explicit output file. Keep client-specific configuration merging separate.
