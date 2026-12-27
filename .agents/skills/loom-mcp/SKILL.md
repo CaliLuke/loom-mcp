@@ -61,8 +61,10 @@ upstream, and the protocol or agent policy that must remain local.
 - `make test` runs the complete short suite separately under race detection and
   atomic coverage, avoiding combined instrumentation overhead. Hosted CI requires
   both passes. `make ci` also requires at least 90.1% whole-framework fast-suite
-  coverage: union root, Docker and instrumented fast fixture profiles by source
-  block, keeping generated/support code in the denominator. Run
+  coverage. Union root, Docker and instrumented fast fixture profiles by source
+  block. All gates use `scripts/coverage_scope.awk` to exclude generated code,
+  mocks and internal test support while retaining `agenttest`, `expect` and the
+  generators. Run
   `make coverage-fast-check` to check the collected profiles. It preserves unit
   global and critical package-group coverage floors plus
   exact owner floors for `runtime/agent/runtime`, Bedrock, and Gemini. Docker

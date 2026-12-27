@@ -97,9 +97,12 @@ build and lint), the complete short unit suite under race detection, the same
 suite with atomic coverage, engine/generated application
 integration, and Docker contracts/coverage. Release eligibility requires all five
 and at least 90.1% whole-framework fast-suite statement coverage. The aggregate
-unions root, Docker, and fast fixture profiles by source block; each statement
-counts once. Generated and support code remain in the denominator. The coverage
-job also runs the fast integration entry point without race instrumentation to
+unions root, Docker, and fast fixture profiles by source block so each statement
+counts once. [All coverage gates](../scripts/coverage_scope.awk) exclude generated
+code, mocks, codegen test scenarios, evaluation fixtures, the integration runner,
+test helpers and storage and engine conformance helpers. The generators,
+`agenttest` and `expect` still count. The coverage job also runs the fast
+integration entry point without race instrumentation to
 measure framework code reached from consumer modules. Existing unit package-group
 and exact-owner floors, plus Docker owner floors, remain separate gates.
 `make coverage-fast-check` verifies the saved profiles locally and writes

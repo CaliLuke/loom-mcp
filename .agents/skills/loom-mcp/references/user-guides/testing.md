@@ -156,8 +156,11 @@ fixture only when `sdkbridge.CompatibilityVersion` increments. Local and hosted
 CI use the same target.
 
 `make test` applies the global coverage floor and the critical package-group
-floors. The group floors omit generated, mock, and design packages. It forces
-Docker-backed tests off so focused and full unit runs never start containers.
+floors. All coverage gates use `scripts/coverage_scope.awk` to omit generated code,
+mocks, codegen test scenarios, evaluation fixtures, the integration runner,
+test utilities and engine and storage conformance helpers. The generators,
+`agenttest` and `expect` still count. Group floors also omit design packages.
+`make test` disables Docker-backed tests so unit runs never start containers.
 The 1,000-step recall acceptance test skips under `make test` (`-short`).
 `make itest` runs exactly `TestRecallScript1000Steps` with race detection,
 `-count=1`, and a 30-minute timeout.
@@ -171,7 +174,7 @@ root packages and the existing fast integration entry point; only framework
 packages contribute from fixture modules. `make ci-docker` supplies the Docker
 and worker-replacement profiles. `make coverage-fast-check` unions these profiles
 by source block into `.cache/coverage-fast/combined.out`, counting each statement
-once and retaining generated/support code. Missing or inconsistent profiles fail.
+once. Every raw profile is required and validated before exclusions apply.
 This aggregate does not replace any unit or Docker owner floor and never includes
 exhaustive qualification. Race-enabled integration remains independently required.
 

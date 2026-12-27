@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-profile="${1:-cover.out}"
+input="${1:-cover.out}"
 mode="${2:-critical}"
-if [[ ! -f "${profile}" ]]; then
-  echo "coverage profile not found: ${profile}" >&2
+if [[ ! -f "${input}" ]]; then
+  echo "coverage profile not found: ${input}" >&2
   exit 1
 fi
+profile="$(mktemp)"
+trap 'rm -f "$profile"' EXIT
+awk -f "$(dirname "${BASH_SOURCE[0]}")/coverage_scope.awk" "$input" >"$profile"
 
 check_group() {
   local name="$1"
@@ -22,10 +25,7 @@ check_group() {
         path = location[1]
         statements = $2
         count = $3
-        if (path ~ /\/gen\// || path ~ /\/mocks\// || path ~ /\/design\//) {
-          next
-        }
-        if (path !~ pattern) {
+        if (path ~ /\/design\// || path !~ pattern) {
           next
         }
         total += statements

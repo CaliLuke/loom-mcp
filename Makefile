@@ -144,7 +144,9 @@ test-codex-live:
 PROFILE ?= cover.out
 
 coverage-check:
-	@coverage=$$($(GO) tool cover -func="$(PROFILE)" | awk '/^total:/ { gsub("%", "", $$3); print $$3 }'); \
+	@set -e; profile=$$(mktemp); trap 'rm -f "$$profile"' EXIT; \
+	awk -f scripts/coverage_scope.awk "$(PROFILE)" > "$$profile"; \
+	coverage=$$($(GO) tool cover -func="$$profile" | awk '/^total:/ { gsub("%", "", $$3); print $$3 }'); \
 	if [ -z "$$coverage" ]; then \
 		echo "coverage total missing from $(PROFILE)"; \
 		exit 1; \

@@ -12,6 +12,7 @@ mode: atomic
 github.com/CaliLuke/loom-mcp/v2/runtime/core.go:1.1,1.2 1 1
 github.com/CaliLuke/loom-mcp/v2/runtime/mcp/core.go:1.1,1.2 1 1
 github.com/CaliLuke/loom-mcp/v2/codegen/mcp/core.go:1.1,1.2 1 1
+github.com/CaliLuke/loom-mcp/v2/codegen/agent/tests/testscenarios/scenario.go:1.1,1.2 99 0
 github.com/CaliLuke/loom-mcp/v2/runtime/agent/engine/temporal/core.go:1.1,1.2 1 1
 github.com/CaliLuke/loom-mcp/v2/runtime/registry/core.go:1.1,1.2 1 1
 github.com/CaliLuke/loom-mcp/v2/features/model/openai/core.go:1.1,1.2 1 1
@@ -71,6 +72,7 @@ critical_floors=(
 )
 
 expect_floor_failure agent-runtime critical "${critical_floors[@]}" COVERAGE_AGENT_RUNTIME_MIN=50 COVERAGE_MODEL_MIN=0 COVERAGE_BEDROCK_MIN=0 COVERAGE_GEMINI_MIN=0
+grep -Fq 'codegen coverage 100.0% (1/1)' "${output}"
 expect_floor_failure model critical "${critical_floors[@]}" COVERAGE_AGENT_RUNTIME_MIN=0 COVERAGE_MODEL_MIN=50 COVERAGE_BEDROCK_MIN=0 COVERAGE_GEMINI_MIN=0
 expect_floor_failure bedrock critical "${critical_floors[@]}" COVERAGE_AGENT_RUNTIME_MIN=0 COVERAGE_MODEL_MIN=0 COVERAGE_BEDROCK_MIN=50 COVERAGE_GEMINI_MIN=0
 expect_floor_failure gemini critical "${critical_floors[@]}" COVERAGE_AGENT_RUNTIME_MIN=0 COVERAGE_MODEL_MIN=0 COVERAGE_BEDROCK_MIN=0 COVERAGE_GEMINI_MIN=50

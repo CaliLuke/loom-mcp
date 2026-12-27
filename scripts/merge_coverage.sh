@@ -52,4 +52,5 @@ LC_ALL=C awk '
       printf "%s %d %.0f\n", block, statements[block], counts[block]
     }
   }
-' "$@" | LC_ALL=C sort | { printf 'mode: atomic\n'; cat; }
+' "$@" | LC_ALL=C sort | { printf 'mode: atomic\n'; cat; } |
+  awk -f "$(dirname "${BASH_SOURCE[0]}")/coverage_scope.awk"

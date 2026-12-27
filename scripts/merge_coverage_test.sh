@@ -26,6 +26,26 @@ cmp "$work/expected" "$work/actual"
 bash "$root/scripts/merge_coverage.sh" "$work/second" "$work/first" "$work/first" >"$work/repeated"
 cmp "$work/expected" "$work/repeated"
 
+module=github.com/CaliLuke/loom-mcp/v2
+echo 'mode: atomic' >"$work/support"
+for dir in registry/gen/grpc features/stream/pulse/clients/pulse/mocks \
+  codegen/agent/tests/testscenarios eval/testfixture eval/control/testfixture \
+  integration_tests/framework codegen/testhelpers testutil runtime/agent/engine/enginetest \
+  runtime/agent/runstore/runstoretest runtime/agent/session/sessiontest; do
+  echo "$module/$dir/support.go:1.1,2.2 7 1" >>"$work/support"
+done
+echo 'mode: atomic' >"$work/product"
+for dir in agenttest codegen/agent codegen/mcp expect runtime/agent/engine testutility; do
+  echo "$module/$dir/product.go:1.1,2.2 1 0" >>"$work/product"
+done
+bash "$root/scripts/merge_coverage.sh" "$work/product" "$work/support" >"$work/actual"
+cmp "$work/product" "$work/actual"
+if bash "$root/scripts/merge_coverage.sh" "$work/support" >"$work/actual" 2>"$work/error"; then
+  echo "accepted a coverage total with no product code" >&2
+  exit 1
+fi
+grep -q 'no coverage blocks remain' "$work/error"
+
 reject() {
   if bash "$root/scripts/merge_coverage.sh" "$work/first" "$work/invalid" >"$work/rejected" 2>"$work/error"; then
     echo "invalid profile accepted: $1" >&2
