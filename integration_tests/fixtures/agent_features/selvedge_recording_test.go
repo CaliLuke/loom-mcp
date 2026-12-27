@@ -233,6 +233,5 @@ func recordTerminalSelvedgeHistory(t *testing.T, ctx context.Context, eng *selve
 	before := observations.hookCalls()
 	require.NoError(t, eng.ReplayHistory(ctx, parsed))
 	require.Equal(t, before, observations.hookCalls(), "replay executes no activities or hooks")
-	require.NoError(t, os.MkdirAll(filepath.Dir(filename), 0o750))
-	require.NoError(t, os.WriteFile(filename, append(data, '\n'), 0o600))
+	writeWorkflowHistory(t, filename, data)
 }

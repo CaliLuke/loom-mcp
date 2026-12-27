@@ -1,10 +1,8 @@
 package agentfeatures_test
 
 import (
-	"bytes"
 	jsonopts "encoding/json"
 	"encoding/json/v2"
-	"os"
 	"testing"
 
 	"example.com/agentfeatures/gen/features/agents/coordinator"
@@ -24,17 +22,9 @@ const (
 )
 
 func TestGeneratedFeatureChildWorkflowReplay(t *testing.T) {
-	root, err := os.OpenRoot(".")
-	require.NoError(t, err)
-	t.Cleanup(func() {
-		require.NoError(t, root.Close())
-	})
 	for _, filename := range []string{workflowChildHistoryFile, workflowChildRunHistoryFile} {
 		t.Run(filename, func(t *testing.T) {
-			data, err := root.ReadFile(filename)
-			require.NoError(t, err)
-			history, err := client.HistoryFromJSON(bytes.NewReader(data), client.HistoryJSONOptions{})
-			require.NoError(t, err)
+			history := readTemporalHistory(t, filename)
 			assertWorkflowHistoryAnonymized(t, history)
 			var input api.RunInput
 			require.NoError(t, json.Unmarshal(history.Events[0].GetWorkflowExecutionStartedEventAttributes().Input.Payloads[0].Data, &input, jsonopts.FormatDurationAsNano(true)))

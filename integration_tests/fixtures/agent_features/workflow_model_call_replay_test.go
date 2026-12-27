@@ -1,10 +1,8 @@
 package agentfeatures_test
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"os"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
@@ -25,16 +23,8 @@ import (
 const workflowModelCallHistoryFile = "testdata/" + workflowHistoryStem + "_model_call_budget.json"
 
 func TestGeneratedModelCallWorkflowReplay(t *testing.T) {
-	root, err := os.OpenRoot("testdata")
-	require.NoError(t, err)
-	t.Cleanup(func() {
-		require.NoError(t, root.Close())
-	})
 	t.Run("temporal", func(t *testing.T) {
-		data, err := root.ReadFile(filepath.Base(workflowModelCallHistoryFile))
-		require.NoError(t, err)
-		history, err := client.HistoryFromJSON(bytes.NewReader(data), client.HistoryJSONOptions{})
-		require.NoError(t, err)
+		history := readTemporalHistory(t, workflowModelCallHistoryFile)
 		assertWorkflowHistoryAnonymized(t, history)
 		last := history.Events[len(history.Events)-1].GetWorkflowExecutionFailedEventAttributes()
 		require.NotNil(t, last)
@@ -54,8 +44,7 @@ func TestGeneratedModelCallWorkflowReplay(t *testing.T) {
 		assertModelCallReplayEvidence(t, observed)
 	})
 	t.Run("selvedge", func(t *testing.T) {
-		data, err := root.ReadFile(filepath.Join("selvedge", filepath.Base(workflowModelCallHistoryFile)))
-		require.NoError(t, err)
+		data := readWorkflowHistory(t, filepath.Join("testdata", "selvedge", filepath.Base(workflowModelCallHistoryFile)))
 		history, err := sv.ParseHistory(data)
 		require.NoError(t, err)
 		assert.Equal(t, sv.StatusFailed, history.Instance.Status)

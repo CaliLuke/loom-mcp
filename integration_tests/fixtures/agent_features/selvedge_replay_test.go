@@ -3,7 +3,6 @@ package agentfeatures_test
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"sync/atomic"
 	"testing"
 
@@ -18,16 +17,10 @@ import (
 )
 
 func TestSelvedgeWorkflowReplay(t *testing.T) {
-	root, err := os.OpenRoot("testdata/selvedge")
-	require.NoError(t, err)
-	t.Cleanup(func() {
-		require.NoError(t, root.Close())
-	})
 	for _, suffix := range []string{"", "_child", "_child_run", "_continued", "_multimodal", "_summary", "_confirmed_pause", "_budget", "_default", "_nontext_resident", "_startup"} {
 		t.Run("current"+suffix, func(t *testing.T) {
 			filename := workflowHistoryStem + suffix + ".json"
-			data, err := root.ReadFile(filename)
-			require.NoError(t, err)
+			data := readWorkflowHistory(t, "testdata/selvedge/"+filename)
 			history, err := sv.ParseHistory(data)
 			require.NoError(t, err)
 			require.Equal(t, sv.StatusCompleted, history.Instance.Status)
@@ -126,8 +119,7 @@ func TestSelvedgeWorkflowReplay(t *testing.T) {
 	}
 	for version := 18; version < api.WorkflowProtocolVersion; version++ {
 		t.Run(fmt.Sprintf("protocol%d actual history rejected", version), func(t *testing.T) {
-			data, err := root.ReadFile(fmt.Sprintf("workflow_protocol_v%d.json", version))
-			require.NoError(t, err)
+			data := readWorkflowHistory(t, fmt.Sprintf("testdata/selvedge/workflow_protocol_v%d.json", version))
 			history, err := sv.ParseHistory(data)
 			require.NoError(t, err)
 			eng, live := newSelvedgeRecordingEngine(t)
@@ -167,8 +159,7 @@ func assertSelvedgeChildStart(t *testing.T, history *sv.RecordedHistory, parent 
 	var prepared *api.ContextStartOutput
 	var preparationSeq int64
 	children := 0
-	data, err := os.ReadFile("testdata/selvedge/" + workflowHistoryStem + "_child_run.json")
-	require.NoError(t, err)
+	data := readWorkflowHistory(t, "testdata/selvedge/"+workflowHistoryStem+"_child_run.json")
 	childHistory, err := sv.ParseHistory(data)
 	require.NoError(t, err)
 	var child api.RunInput

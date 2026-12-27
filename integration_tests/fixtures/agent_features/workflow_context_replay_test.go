@@ -1,33 +1,24 @@
 package agentfeatures_test
 
 import (
-	"bytes"
 	"crypto/sha256"
 	jsonopts "encoding/json"
 	"encoding/json/v2"
 	"fmt"
-	"os"
 	"testing"
 
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/api"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/compaction"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.temporal.io/sdk/client"
 )
 
 // TestGeneratedFeatureContextOverrideHistory checks real recorded settings, not
 // current registration defaults, own planner and summarizer activity inputs.
 func TestGeneratedFeatureContextOverrideHistory(t *testing.T) {
-	root, err := os.OpenRoot(".")
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, root.Close()) })
 	for _, filename := range []string{workflowHistoryFile, workflowSummaryHistoryFile, workflowBudgetHistoryFile} {
 		t.Run(filename, func(t *testing.T) {
-			data, err := root.ReadFile(filename)
-			require.NoError(t, err)
-			history, err := client.HistoryFromJSON(bytes.NewReader(data), client.HistoryJSONOptions{})
-			require.NoError(t, err)
+			history := readTemporalHistory(t, filename)
 			var start api.RunInput
 			require.NoError(t, json.Unmarshal(history.Events[0].GetWorkflowExecutionStartedEventAttributes().Input.Payloads[0].Data, &start, jsonopts.FormatDurationAsNano(true)))
 			assert.Equal(t, api.WorkflowProtocolVersion, start.WorkflowProtocolVersion)

@@ -234,7 +234,7 @@ tool handshakes without imposing provider-specific role alternation; views witho
 resume-time Bedrock validation. Successful activity outputs may return `ViewUpdate`;
 output-validation recovery outputs never adopt it. Protocol 7 introduced these view updates, recorded
 request facts and model rates, entry size metadata and stamped run settings.
-The current protocol is 16. FR1 preserves clarification-only model text in the
+Protocol 16 introduced FR1, which preserves clarification-only model text in the
 question content activity and consumes pauses returned by confirmed tools before
 resuming. Provided-result content retries keep stable publication identities.
 Per-run context overrides, pinned summary prompts,
@@ -924,9 +924,18 @@ Start ──► PlanStart ──► Tool Calls? ──► Execute Tools ──�
   `*api.WorkflowProtocolMismatchError` (matching
   `api.ErrWorkflowProtocolMismatch`). Temporal reports the original message as
   the non-retryable application failure `loom_mcp.workflow_protocol_mismatch`,
-  regardless of workflow retry policy. Every workflow-code change must bump the
-  version and add a replay test. **Drain running workflows before deploying a
-  new version**; there is no migration of running executions.
+  regardless of workflow retry policy.
+- **When to change the version.** Bump `api.WorkflowProtocolVersion` for changes
+  to the serialized contract, workflow behavior or replay. This includes changes
+  to command order, payloads, timers, retries, child scheduling and terminal
+  outcomes. Record fresh histories for both engines and cover the changed path.
+  **Drain running workflows before deploying the new version.** There is no
+  migration of running executions.
+- **Behavior-preserving refactors** may keep the version only when focused tests
+  show that the affected paths preserve the contract and behavior, and both
+  engines pass [offline replay](#workflow-replay-fixtures) against the unchanged
+  histories. Document the evidence in review. If compatibility is uncertain,
+  bump the version. Never regenerate histories to make a refactor pass.
 
 - **SessionID is required.** `Start` fails fast if `SessionID` is empty.
 - **Run IDs have one owner.** Sessionful starts reserve their run ID before asking
@@ -5537,11 +5546,9 @@ not consume the failure retry budget, so attempt numbers can exceed `MaxAttempts
 `eng.ExportHistory(ctx, runID)` returns a portable `selvedge.history/v1` snapshot.
 `eng.ReplayHistory(ctx, history)` uses registered definitions without sealing or
 starting the App, storage writes, activities or hook delivery. It preserves typed
-replay divergence and the live workflow-protocol mismatch error. Current v18
-fixtures live under `integration_tests/fixtures/agent_features/testdata/selvedge`;
-record real completed runs with `LOOM_MCP_RECORD_WORKFLOW_HISTORY=1` and
-`go test -C integration_tests/fixtures/agent_features -run '^TestSelvedgeRecordWorkflowHistory$'`.
-There are no Selvedge histories below protocol 18.
+replay divergence and the live workflow-protocol mismatch error. The
+[workflow replay fixtures](#workflow-replay-fixtures) include Selvedge histories
+starting with protocol 18.
 
 For local backend development, use `make selvedge-local` with optional
 `SELVEDGE_DIR`. Return to `make selvedge-remote` before committing; it restores the
@@ -5615,35 +5622,38 @@ external `Client`, also supply `ClientOptions` with that client's converter
 (an explicit nil converter means the SDK default). The harness rejects an
 external client whose converter configuration was not supplied.
 
-The generated fixture keeps a completed history under
-`integration_tests/fixtures/agent_features/testdata/workflow_protocol_v17.json`.
-The main and summary recordings use per-run pretend windows and record pinned
-settings fingerprints. The scrubbed main recording includes overflow recovery, a
-confirmation-gated tool turn with clarification, its recorded assistant question and user answer, one resume
-that selects child validation and context lookup, seed/result/question content
-batches, planner-step commits and terminal finish activity. A second recording,
-`workflow_protocol_v17_budget.json`, exercises an external-await resume whose
-terminal answer arrives within budget, but whose adoption crosses the budget.
-It completes without a finalizer call. `workflow_protocol_v17_summary.json` records
-a validated summary and its canonical adoption before the single post-await resume.
-Its clarification-only turn retains the original model text with the question.
-`workflow_protocol_v17_confirmed_pause.json` records tool approval, a tool-returned
-clarification prompt, its answer, content recording and one planner resume.
-`workflow_protocol_v17_child.json` records child context preparation completing
-before `StartChildWorkflow`; `workflow_protocol_v17_child_run.json` records that
-child execution. The child uses its own settings and fingerprint despite the
-parent's pretend-window override. Both histories have offline replay coverage.
-FR1’s protocol-16 recordings remain unchanged.
-The unchanged protocol 5–16 fixtures verify rejection before workflow effects;
-protocol versions must match, so workers running protocol 18 cannot replay them
-as successful runs. Run
-`go test -C integration_tests/fixtures/agent_features ./... -run '^TestGeneratedFeatureWorkflowReplay$'`
-for offline replay. To re-record it against the pinned Temporal development
-server, run
-`LOOM_MCP_RECORD_WORKFLOW_HISTORY=1 go test -C integration_tests/fixtures/agent_features . -run '^TestGeneratedFeatureRealTemporalContracts/record_workflow_history$' -count=1`.
-Review and check in the resulting history with each protocol bump.
+#### Workflow replay fixtures
 
-**In-memory** — Fast iteration, no durability:
+The agent-feature tests store gzipped JSON under
+`integration_tests/fixtures/agent_features/testdata/`. Temporal histories live
+at the root and Selvedge histories in `selvedge/`. Each engine has 12 current histories.
+They cover recovery and clarification, budget and summary adoption, confirmed
+tool pauses, parent and child execution, continuation, multimodal recall,
+defaults, non-text residency, startup and the model-call limit.
+
+Keep one unchanged base history per earlier protocol
+(`workflow_protocol_v<N>.json.gz`, starting at Temporal v5 and Selvedge v18).
+These runs must fail before workflow effects. Retire older scenario variants
+once the new scenarios pass. This retention rule applies only to test fixtures.
+
+Run both engines' offline replay checks from the repository root.
+
+```sh
+go test -C integration_tests/fixtures/agent_features -race -count=1 -run 'Replay|ContextOverrideHistory' .
+```
+
+For a [protocol bump](#workflow-contracts), update the fixture version and
+record real runs with both engines. Review the decompressed histories with
+`gzip -dc`, check for sensitive data and rerun offline replay before committing.
+
+```sh
+LOOM_MCP_RECORD_WORKFLOW_HISTORY=1 go test -C integration_tests/fixtures/agent_features -count=1 -run '^TestGeneratedFeatureRealTemporalContracts$/^record_workflow_history$' .
+LOOM_MCP_RECORD_WORKFLOW_HISTORY=1 go test -C integration_tests/fixtures/agent_features -count=1 -run '^TestSelvedgeRecordWorkflowHistory$' .
+```
+
+#### In-memory engine
+
+Use the in-memory engine for fast iteration without durable execution.
 
 ```go
 import inmem "github.com/CaliLuke/loom-mcp/v2/runtime/agent/engine/inmem"
@@ -6778,11 +6788,11 @@ Each invocation records one keyed context_recalled event with kind, outcome
 (ok/exhausted/rejected/unsupported), code, tool_use_id, bytes, remaining counters
 and step. Exhaustion emits recall_budget_exhausted once per allowance episode,
 reset by refill. RunRecord rebuilds and validates recorded charges and settings.
-Workflow protocol 9 adds overflow recovery to these lookup contracts. The recorded
-v18 fixture exercises bounded recovery, lookup and a single resume after
-confirmation and clarification, including the recorded question/answer pair.
-The v18 budget fixture covers terminal adoption across the active budget without a finalizer call; v5–v17 fail
-before effects.
+Workflow protocol 9 added overflow recovery to these lookup contracts.
+The current main history exercises bounded recovery, lookup and a single
+resume after confirmation and clarification, including the recorded
+question/answer pair. The budget history covers terminal adoption across
+the active budget without a finalizer call.
 Structural templates remain version 5.
 
 FromRecord preserves the canonical tool name in the stored record and marks
@@ -7058,8 +7068,7 @@ Workflow protocol 18 retains K18's protocol-17 continuation contract and carries
 next run of an agent with threshold compaction. Children, sessionless OneShotRun calls, and agents without
 threshold compaction do not read or publish continuations. Failed and canceled
 roots seal their records with a skipped outcome and leave the session head alone.
-The v18 replay fixtures include `workflow_protocol_v18_continued.json`, recorded
-from an actual second run in the same session.
+The continuation replay fixture records a second run in the same session.
 
 The existing RecordContent activity reads the session head and records Prev,
 Pos, the start decision, and the selected context limits. Matching compares the

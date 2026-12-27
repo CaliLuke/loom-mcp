@@ -1,12 +1,10 @@
 package agentfeatures_test
 
 import (
-	"bytes"
 	"context"
 	jsonopts "encoding/json"
 	"encoding/json/v2"
 	"fmt"
-	"os"
 	"strings"
 	"testing"
 
@@ -27,10 +25,7 @@ type startupHistoryPlanner struct{}
 const workflowStartupHistoryFile = "testdata/" + workflowHistoryStem + "_startup.json"
 
 func TestGeneratedStartupWorkflowReplay(t *testing.T) {
-	data, err := os.ReadFile(workflowStartupHistoryFile)
-	require.NoError(t, err)
-	history, err := client.HistoryFromJSON(bytes.NewReader(data), client.HistoryJSONOptions{})
-	require.NoError(t, err)
+	history := readTemporalHistory(t, workflowStartupHistoryFile)
 	assertWorkflowHistoryAnonymized(t, history)
 	eng, err := temporalengine.NewWorker(temporalengine.Options{ClientOptions: &client.Options{DataConverter: temporalengine.NewAgentDataConverter(nil)}, WorkerOptions: temporalengine.WorkerOptions{TaskQueue: "replay"}, Instrumentation: temporalengine.InstrumentationOptions{DisableTracing: true, DisableMetrics: true}})
 	require.NoError(t, err)

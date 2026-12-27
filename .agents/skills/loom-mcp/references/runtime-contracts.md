@@ -1102,9 +1102,9 @@ Use this file for current loom-mcp runtime behavior in this repo. Prefer it over
   engines must implement the typed register/execute child-dispatch methods.
 - The run-loop ledger and ledger_messages query are removed. Content signals
   contain refs only. Over-1-MB planner envelopes return PlanActivityInputBudgetError
-  with Bytes, Limit and RunID, matching errors.As. Replay fixture is protocol 7 with real recorded facts and a receipt checkpoint;
-  unchanged protocol 5 and 6 fixtures verify mismatch rejection before effects. Structural templates
-  remain version 5.
+  with Bytes, Limit and RunID, matching errors.As. The protocol 7 base history
+  includes recorded facts and a receipt checkpoint. Older protocols must fail
+  before effects. Structural templates remain version 5.
 - `make test-payload-growth` runs full non-short payload/growth acceptance. Fixed per-run
   ToolArgs, Labels and tool catalogs remain inline; K7 accepts the measured
   fixed-part overruns documented in runtime.md. `make itest` invokes the target;
@@ -1506,7 +1506,7 @@ Use this file for current loom-mcp runtime behavior in this repo. Prefer it over
 - K13 uses workflow protocol 8 (structural templates remain 5). Custom engines
   register/execute RecallActivity and engine conformance includes its typed
   values, errors, attempts and options. A real v8 recorded history exercises
-  compaction, a lookup activity and finalization; retain earlier histories.
+  compaction, a lookup activity and finalization.
 - WithContextCompaction carries RecallDiscoveryCalls/RecallReadCalls (zero=20).
   compaction.State.Recall charges original call order before timeout grouping;
   committed compaction refills ceil(initial/2), capped at 3*initial. Malformed
@@ -1597,11 +1597,10 @@ Use this file for current loom-mcp runtime behavior in this repo. Prefer it over
   PreviewThrough and ForceClearThrough as well as ClearedThrough.
 - Protocol 15 records per-run overrides, settings fingerprints and pinned prompts;
   FR1 advances the workflow to protocol 16; drain v15 runs before upgrading. Preserve source-first overflow classification
-  and retry sizing, including newly advertised recall definitions. It records overflow recovery, a confirmation-gated tool turn with
-  a clarification question/answer pair, one resume, lookup and finalization in
-  workflow_protocol_v16.json. The separate workflow_protocol_v16_budget.json
-  records terminal adoption across the active budget without a finalizer call;
-  v5-v15 fixtures reject before effects. Structural templates stay version 5.
+  and retry sizing, including newly advertised recall definitions. The main
+  replay case covers overflow recovery, confirmation, clarification, one resume,
+  lookup and finalization. The budget case covers terminal adoption across the
+  active budget without a finalizer call. Structural templates stay version 5.
   Anthropic/Bedrock Claude recognize older input-length/max_tokens overflow text;
   OpenAI recognizes nested response.failed/error.code mid-stream and Anthropic
   handles status-200 SSE error events. Tests cite documented recorded-body shapes.
@@ -1657,9 +1656,6 @@ Use this file for current loom-mcp runtime behavior in this repo. Prefer it over
   Summary.Prompt replacement. Pin scoped overrides at run start; render the stored template for
   Previous/Evicted (quoted), Instructions and integer Budget per fold. Preserve
   PromptRef on every call and checkpoint.
-- Three real v16 fixtures cover recovery/confirmation/clarification/lookup,
-  terminal adoption across the budget, and summary adoption before resume.
-  v15 and older histories reject before effects. Structural templates stay at 5.
 
 ## K17 per-run context settings (protocol 15)
 
@@ -1707,10 +1703,9 @@ Use this file for current loom-mcp runtime behavior in this repo. Prefer it over
   RecordContent activity. Publish and consume pauses returned by confirmed tools
   before the single post-await resume. Provided-result retries retain stable
   publication identities and workflow timestamps.
-- Record genuine v16 main, budget, summary and parent/child histories. The summary
-  recording validates retained clarification-only text; the confirmed-pause
-  recording proves approval, prompt, answer, content recording and one resume.
-  Keep v15 fixtures and reject protocol 15 before effects.
+- Use the current summary recording to validate retained clarification-only
+  text. The confirmed-pause recording proves approval, prompt, answer, content
+  recording and one resume.
 
 ## K18 session continuation (protocol 17)
 
@@ -1725,10 +1720,8 @@ re-carry keeps one argument wrapper and the original omitted-byte count.
 Seal payloads omit continuation fields for ordinary agents and never duplicate
 head/pending state. Recall and citations walk recorded Prev, never the live head.
 Optional Pos/Prev exports and schemas remain backward compatible. Overflow retry
-errors retain adopted usage for start/resume accounting. Record genuine v17 main,
-budget, summary, child, child_run, confirmed_pause and continued histories; keep
-FR1's v16 files unchanged and reject protocol 16 before effects. K17 remains 15;
-FR1 remains 16. Structural templates remain 5.
+errors retain adopted usage for start/resume accounting. Record continuation
+from a second run in the same session. Structural templates remain 5.
 
 ## K20 offline compaction evaluation
 

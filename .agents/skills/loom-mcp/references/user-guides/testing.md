@@ -36,23 +36,20 @@ passing an external `Client`, also supply `ClientOptions` with the same
 converter (explicit nil selects the SDK default); replay fails if that
 configuration is unknown.
 
-Load recorded JSON with `client.HistoryFromJSON`. Activities are read from
-history, not executed. Replay must succeed for the current protocol and reject
-future or absent `WorkflowProtocolVersion` stamps. The harness preserves the
-protocol error if the SDK subsequently reports a command/history mismatch.
+The fixture readers decompress `.json.gz` files before Temporal's
+`client.HistoryFromJSON` or Selvedge's `ParseHistory` sees the JSON. Verify
+current histories and reject older, future or missing versions before effects.
 
-The generated agent-feature fixture records a simple completed agent run through
-`client.GetWorkflowHistory` and protobuf JSON. Re-record and replay it with:
-
-```bash
-LOOM_MCP_RECORD_WORKFLOW_HISTORY=1 go test -C integration_tests/fixtures/agent_features . -run '^TestGeneratedFeatureRealTemporalContracts/record_workflow_history$' -count=1
-go test -C integration_tests/fixtures/agent_features ./... -run '^TestGeneratedFeatureWorkflowReplay$' -count=1
+```sh
+go test -C integration_tests/fixtures/agent_features -race -count=1 -run 'Replay|ContextOverrideHistory' .
 ```
 
-Only recording needs the pinned Temporal development server. Offline replay
-always runs. Review and check in `testdata/workflow_protocol_v1.json` in that
-fixture module. Every workflow-code change bumps `api.WorkflowProtocolVersion`
-and adds a replay test; operators must drain running workflows before upgrading.
+Follow the [workflow contract](../../../../../docs/runtime.md#workflow-contracts).
+Only proven behavior-preserving refactors can keep the version. Require focused
+tests of the changed paths and replay unchanged histories on both engines.
+For a bump, follow the [recording instructions](../../../../../docs/runtime.md#workflow-replay-fixtures).
+Keep every current scenario and just the original base history for each previous
+version from Temporal v5 and Selvedge v18 onward. Drain older runs before deployment.
 
 ## Generated-code changes
 

@@ -1,10 +1,8 @@
 package agentfeatures_test
 
 import (
-	"bytes"
 	"context"
 	"fmt"
-	"os"
 	"testing"
 
 	"example.com/agentfeatures/gen/features/agents/coordinator"
@@ -23,10 +21,7 @@ type continuationHistoryPlanner struct{}
 const workflowContinuationHistoryFile = "testdata/" + workflowHistoryStem + "_continued.json"
 
 func TestGeneratedContinuationWorkflowReplay(t *testing.T) {
-	data, err := os.ReadFile(workflowContinuationHistoryFile)
-	require.NoError(t, err)
-	history, err := client.HistoryFromJSON(bytes.NewReader(data), client.HistoryJSONOptions{})
-	require.NoError(t, err)
+	history := readTemporalHistory(t, workflowContinuationHistoryFile)
 	assertWorkflowHistoryAnonymized(t, history)
 	eng, err := temporalengine.NewWorker(temporalengine.Options{ClientOptions: &client.Options{DataConverter: temporalengine.NewAgentDataConverter(nil)}, WorkerOptions: temporalengine.WorkerOptions{TaskQueue: "replay"}, Instrumentation: temporalengine.InstrumentationOptions{DisableTracing: true, DisableMetrics: true}})
 	require.NoError(t, err)

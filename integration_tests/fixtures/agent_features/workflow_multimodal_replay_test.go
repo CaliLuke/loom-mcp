@@ -1,10 +1,8 @@
 package agentfeatures_test
 
 import (
-	"bytes"
 	"context"
 	"fmt"
-	"os"
 	"strings"
 	"testing"
 
@@ -28,10 +26,7 @@ const workflowMultimodalHistoryFile = "testdata/" + workflowHistoryStem + "_mult
 
 func TestGeneratedMultimodalWorkflowReplay(t *testing.T) {
 	assert.Equal(t, 22, api.WorkflowProtocolVersion)
-	data, err := os.ReadFile(workflowMultimodalHistoryFile)
-	require.NoError(t, err)
-	history, err := client.HistoryFromJSON(bytes.NewReader(data), client.HistoryJSONOptions{})
-	require.NoError(t, err)
+	history := readTemporalHistory(t, workflowMultimodalHistoryFile)
 	assertWorkflowHistoryAnonymized(t, history)
 	scheduled := map[int64]bool{}
 	for _, event := range history.Events {

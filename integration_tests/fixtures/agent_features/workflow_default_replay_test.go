@@ -1,9 +1,7 @@
 package agentfeatures_test
 
 import (
-	"bytes"
 	"context"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -183,10 +181,7 @@ func recordSelvedgeDefaultHistory(t *testing.T, resident bool) {
 func TestGeneratedDefaultWorkflowReplay(t *testing.T) {
 	for _, filename := range []string{workflowDefaultHistoryFile, workflowNonTextResidentHistoryFile} {
 		t.Run(filepath.Base(filename), func(t *testing.T) {
-			data, err := os.ReadFile(filename) // #nosec G304 -- filename comes only from the two constant replay fixture paths.
-			require.NoError(t, err)
-			history, err := client.HistoryFromJSON(bytes.NewReader(data), client.HistoryJSONOptions{})
-			require.NoError(t, err)
+			history := readTemporalHistory(t, filename)
 			eng, err := temporalengine.NewWorker(temporalengine.Options{ClientOptions: &client.Options{DataConverter: temporalengine.NewAgentDataConverter(nil)}, WorkerOptions: temporalengine.WorkerOptions{TaskQueue: "replay"}, Instrumentation: temporalengine.InstrumentationOptions{DisableTracing: true, DisableMetrics: true}})
 			require.NoError(t, err)
 			t.Cleanup(func() {

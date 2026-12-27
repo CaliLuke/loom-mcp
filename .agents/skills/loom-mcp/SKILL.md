@@ -103,9 +103,11 @@ including during response reads. See `docs/embeddings.md`.
 - Compacted runtime views validate canonical roles, checkpoint boundaries and tool handshakes with `GrammarCanonical`. Do not apply Bedrock role alternation to every provider; retain adjacent provider message boundaries.
 - Transcript projection must never fabricate signed or encrypted reasoning. Unsigned thinking is presentation-only; replay genuine provider bytes unchanged.
 
-- Every workflow-code change must bump `api.WorkflowProtocolVersion` and add a
-  recorded-history replay test. Drain running workflows before deploying the
-  new version; mismatched and unstamped inputs fail before workflow effects.
+- Bump `api.WorkflowProtocolVersion` for changes to serialized contracts,
+  workflow behavior or replay. Record both engines and cover the changed path.
+  A refactor can keep the version only with focused evidence of unchanged
+  behavior and successful replay of both engines' unchanged histories. Document
+  the proof in review. If uncertain, bump. Follow the [replay guide](references/user-guides/testing.md#recorded-workflow-histories).
 
 - Protocol 15 records per-run context overrides, settings fingerprints and pinned
   summary prompts, and validates effective budgets from recorded facts. FR1 advances the workflow to protocol 16; drain v15
@@ -142,13 +144,12 @@ including during response reads. See `docs/embeddings.md`.
   Agents without threshold compaction gain recall_context after the first
   shortened recovery view unless recall/tools are disabled; finalization omits it.
   Unrelated requests fail not_view_bearing; Compress alone does not imply failure.
-  The real v16 history covers recovery, a confirmation-gated
-  tool turn with a recorded clarification question/answer pair, one resume, lookup
-  and finalization. A second v16 budget history covers terminal adoption across
-  the active budget without a finalizer call; v5-v15 reject before effects. A third v16 history records summary adoption before a single post-await resume
-  and proves clarification-only text retention. The v16 confirmed-pause history
-  proves tool approval, AwaitClarification, ProvideClarification, recording and
-  one resume in order. Keep the v15 histories for rejection coverage.
+  The main replay history covers recovery, a confirmation-gated tool turn
+  with a recorded clarification question/answer pair, one resume, lookup and
+  finalization. The budget case covers terminal adoption across the active
+  budget without a finalizer call. The summary case proves clarification-only
+  text retention and adoption before resume. The confirmed-pause case checks
+  approval, AwaitClarification, ProvideClarification, recording and one resume.
   K15 adds explicit ContextModel configuration and synchronous summary folding at
   threshold eviction. Stale outputs adopt keys without changing the view; three
   non-stale rejections disable summaries. Summary adoption is a canonical record
@@ -167,7 +168,7 @@ including during response reads. See `docs/embeddings.md`.
   recovery cannot widen the current effective ceilings. Summary prompts are pinned
   before start. Canonical compaction events emit deduplicated `context.compact`
   internal spans with recorded timestamps, latency and settings identity.
-  Real parent/child protocol-16 histories prove context_start completes before
+  Current parent/child histories prove context_start completes before
   the child workflow command and that child settings remain independent.
 
 - Workflow protocol 6 uses immutable `runtime/agent/transcript/index` entries
@@ -449,8 +450,8 @@ including during response reads. See `docs/embeddings.md`.
   fill omitted queue-wait/heartbeat limits. Heartbeat recorders retain no details.
   Attempts identify durable claims and may exceed the failure budget after release.
   ExportHistory captures genuine portable histories; ReplayHistory requires only
-  registration and runs without workers, activities or hook effects. Keep protocol18
-  fixtures in testdata/selvedge; no histories exist for earlier protocols. Live
+  registration and runs without workers, activities or hook effects. Selvedge
+  histories start at protocol 18 under `testdata/selvedge/`. Live
   typed-input checks and passive offline context observations are distinct proofs.
   SQLite conformance runs under `-short`; PostgreSQL conformance is opt-in via
   `make test-engine-conformance-postgres`. Commit only remote dependency mode,
@@ -1059,10 +1060,8 @@ re-carry keeps one argument wrapper and the original omitted-byte count.
 Seal payloads omit continuation fields for ordinary agents and never duplicate
 head/pending state. Recall and citations walk recorded Prev, never the live head.
 Optional Pos/Prev exports and schemas remain backward compatible. Overflow retry
-errors retain adopted usage for start/resume accounting. Record genuine v17 main,
-budget, summary, child, child_run, confirmed_pause and continued histories; keep
-FR1's v16 files unchanged and reject protocol 16 before effects. K17 remains 15;
-FR1 remains 16. Structural templates remain 5.
+errors retain adopted usage for start/resume accounting. Record continuation
+from a second run in the same session. Structural templates remain 5.
 
 ## K22a multimodal tool-result API
 
@@ -1136,7 +1135,7 @@ fails; residency is sticky, diagnosed once, and never blocks overflow recovery.
 RunRecord verifies self-contained export evidence and first failed-call provenance.
 Successful qualified/nonresident defaults may publish continuation; other defaults
 preserve the previous head, and stores lacking continuation support start fresh.
-Both backend corpora contain ten v19 histories and reject v18/future/missing inputs
+Both engines reject earlier, future or missing protocol versions
 before effects. Structural templates stay 5. Retired policy APIs have no aliases; use Context and registered ContextModel.
 No production qualifications or live-provider gates are introduced here.
 

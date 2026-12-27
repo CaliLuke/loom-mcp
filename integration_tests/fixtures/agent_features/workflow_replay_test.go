@@ -7,7 +7,6 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -86,10 +85,7 @@ func TestGeneratedFeatureWorkflowReplay(t *testing.T) {
 			if test.previous != 0 {
 				historyFile = fmt.Sprintf("testdata/workflow_protocol_v%d.json", test.previous)
 			}
-			data, err := os.ReadFile(historyFile)
-			require.NoError(t, err)
-			history, err := client.HistoryFromJSON(bytes.NewReader(data), client.HistoryJSONOptions{})
-			require.NoError(t, err)
+			history := readTemporalHistory(t, historyFile)
 			assertWorkflowHistoryAnonymized(t, history)
 			started := history.Events[0].GetWorkflowExecutionStartedEventAttributes()
 			require.NotNil(t, started)
@@ -118,6 +114,7 @@ func TestGeneratedFeatureWorkflowReplay(t *testing.T) {
 				assert.Equal(t, api.WorkflowProtocolVersion, recordedVersion, "re-record history after a workflow protocol bump")
 			}
 			if test.rewrite {
+				var err error
 				if test.missing {
 					delete(input, "WorkflowProtocolVersion")
 				} else {
@@ -200,9 +197,7 @@ func recordTerminalWorkflowHistory(t *testing.T, ctx context.Context, temporalCl
 	require.NoError(t, eng.ReplayWorkflowHistory(silentTemporalLogger{}, history))
 	data, err := (protojson.MarshalOptions{Indent: "  "}).Marshal(history)
 	require.NoError(t, err)
-	require.NoError(t, os.MkdirAll("testdata", 0o750))
-	require.False(t, t.Failed(), "failed assertions must not publish a history")
-	require.NoError(t, os.WriteFile(filename, append(data, '\n'), 0o600))
+	writeWorkflowHistory(t, filename, data)
 	return history
 }
 

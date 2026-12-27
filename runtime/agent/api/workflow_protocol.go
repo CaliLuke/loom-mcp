@@ -15,8 +15,9 @@ type WorkflowProtocolMismatchError struct {
 }
 
 // WorkflowProtocolVersion is the version of the agent workflow's inputs, outputs,
-// signals and state. Every change to workflow code must bump it. Running workflows
-// must be drained before deploying a new version.
+// signals and state. Bump it for changes to the wire contract, workflow behavior
+// or replay. A refactor may keep it only if focused tests and both engines'
+// unchanged histories prove compatibility. Drain runs before deploying a new version.
 const WorkflowProtocolVersion = 22
 
 // ErrWorkflowProtocolMismatch matches WorkflowProtocolMismatchError via errors.Is.
