@@ -24,7 +24,7 @@ import (
 
 type startupHistoryPlanner struct{}
 
-const workflowStartupHistoryFile = "testdata/workflow_protocol_v21_startup.json"
+const workflowStartupHistoryFile = "testdata/" + workflowHistoryStem + "_startup.json"
 
 func TestGeneratedStartupWorkflowReplay(t *testing.T) {
 	data, err := os.ReadFile(workflowStartupHistoryFile)

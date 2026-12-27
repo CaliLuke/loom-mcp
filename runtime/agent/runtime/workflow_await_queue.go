@@ -446,7 +446,7 @@ func (r *Runtime) executeConfirmedToolCall(ctx context.Context, wfCtx engine.Wor
 	}
 	chargeRecallCalls(base, []planner.ToolRequest{call})
 	grouped, timeouts := r.groupToolCallsByTimeout([]planner.ToolRequest{call}, input, toolOpts.StartToCloseTimeout)
-	finishBy := confirmationFinishBy(deadlines)
+	finishBy := toolTurnFinishBy(deadlines)
 	outcomes, timedOut, err := r.executeGroupedToolCalls(
 		wfCtx,
 		reg,
@@ -483,13 +483,6 @@ func (r *Runtime) executeConfirmedToolCall(ctx context.Context, wfCtx engine.Wor
 		return nil, nil, out, err
 	}
 	return vals, pauses, nil, nil
-}
-
-func confirmationFinishBy(deadlines *runDeadlines) time.Time {
-	if deadlines == nil || deadlines.Hard.IsZero() {
-		return time.Time{}
-	}
-	return deadlines.Hard.Add(-deadlines.finalizeReserve())
 }
 
 func (r *Runtime) recordExecutedConfirmationResults(ctx context.Context, base *workflowPlanInput, st *runLoopState, call planner.ToolRequest, vals []*planner.ToolResult) error {

@@ -18,7 +18,7 @@ import (
 
 const (
 	historyTimeBudget         = 10 * time.Second
-	workflowBudgetHistoryFile = "testdata/workflow_protocol_v21_budget.json"
+	workflowBudgetHistoryFile = "testdata/" + workflowHistoryStem + "_budget.json"
 )
 
 // recordBudgetWorkflowHistory uses the existing external-await scenario to

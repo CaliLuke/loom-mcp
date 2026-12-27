@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	workflowChildHistoryFile    = "testdata/workflow_protocol_v21_child.json"
-	workflowChildRunHistoryFile = "testdata/workflow_protocol_v21_child_run.json"
+	workflowChildHistoryFile    = "testdata/" + workflowHistoryStem + "_child.json"
+	workflowChildRunHistoryFile = "testdata/" + workflowHistoryStem + "_child_run.json"
 )
 
 func TestGeneratedFeatureChildWorkflowReplay(t *testing.T) {

@@ -42,7 +42,8 @@ import (
 type historyReplayPlanner struct{}
 
 const (
-	workflowHistoryFile        = "testdata/workflow_protocol_v21.json"
+	workflowHistoryStem        = "workflow_protocol_v22"
+	workflowHistoryFile        = "testdata/" + workflowHistoryStem + ".json"
 	workflowHistoryIdentity    = "loom-mcp-history-recorder"
 	workflowHistoryStickyQueue = "loom-mcp-history-recorder-sticky"
 	workflowHistoryQuestion    = "Which topic should the draft use?"
@@ -50,7 +51,7 @@ const (
 )
 
 func TestGeneratedFeatureWorkflowReplay(t *testing.T) {
-	for _, test := range []struct {
+	type replayCase struct {
 		name     string
 		rewrite  bool
 		missing  bool
@@ -58,30 +59,19 @@ func TestGeneratedFeatureWorkflowReplay(t *testing.T) {
 		budget   bool
 		summary  bool
 		pause    bool
-	}{
+	}
+	cases := []replayCase{
 		{name: "current"},
 		{name: "summary adoption", summary: true},
 		{name: "terminal adoption crosses budget", budget: true},
 		{name: "confirmed tool pause", pause: true},
-		{name: "protocol 5 rejected before effects", previous: 5},
-		{name: "protocol 6 rejected before effects", previous: 6},
-		{name: "protocol 7 rejected before effects", previous: 7},
-		{name: "protocol 8 rejected before effects", previous: 8},
-		{name: "protocol 9 rejected before effects", previous: 9},
-		{name: "protocol 10 rejected before effects", previous: 10},
-		{name: "protocol 11 rejected before effects", previous: 11},
-		{name: "protocol 12 rejected before effects", previous: 12},
-		{name: "protocol 13 rejected before effects", previous: 13},
-		{name: "protocol 14 rejected before effects", previous: 14},
-		{name: "protocol 15 rejected before effects", previous: 15},
-		{name: "protocol 16 rejected before effects", previous: 16},
-		{name: "protocol 17 rejected before effects", previous: 17},
-		{name: "protocol 18 rejected before effects", previous: 18},
-		{name: "protocol 19 rejected before effects", previous: 19},
-		{name: "protocol 20 rejected before effects", previous: 20},
 		{name: "future", rewrite: true},
 		{name: "missing", rewrite: true, missing: true},
-	} {
+	}
+	for version := 5; version < api.WorkflowProtocolVersion; version++ {
+		cases = append(cases, replayCase{name: fmt.Sprintf("protocol %d rejected before effects", version), previous: version})
+	}
+	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			historyFile := workflowHistoryFile
 			if test.pause {

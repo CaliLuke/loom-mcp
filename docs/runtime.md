@@ -1145,9 +1145,12 @@ The owning worker resolves the effective cap once through the initial recorded
 content activity. This works for local clients, remote routes, and child runs.
 Replay uses that recorded value; a later registration override affects new runs.
 Initial policy recording was introduced in workflow protocol 20, including runs
-with no initial messages. The current protocol is 21, which also records oversized
-startup-hook inputs. Drain older running workflows before upgrading and use
-matching protocol-21 workers and replayers. Older histories are rejected.
+with no initial messages. Protocol 21 added oversized startup-hook input recording.
+Protocol 22 uses the same deadline calculation for ordinary and confirmed tool
+calls. Confirmed calls compute the deadline after the confirmation wait, so
+time spent waiting does not reduce the active budget. Drain protocol-21 and
+older runs before deploying protocol-22 workers. Keep matching replayers for
+older histories. There is no in-place migration.
 
 Each outer `Complete` or `Stream` reserves one sequence before model middleware.
 Only reservations 1 through N enter the inner client chain. Failed calls,
@@ -1233,7 +1236,7 @@ scheduling; retries store identical content and append one event, including
 a lost acknowledgement after append. The logical identity is deterministic;
 run-log `ID` remains the store-owned pagination cursor. A run terminated outside
 workflow code has no seal: its readable head is the latest `planner_step` head.
-The workflow protocol is 6; structural templates remain 5.
+Structural templates remain at version 5 independently of the workflow protocol.
 
 **Breaking engine adapter change:** custom `engine.Engine` implementations must
 add `RegisterSealRecordActivity`, and their `engine.WorkflowContext` must add
@@ -3874,8 +3877,8 @@ their full input access. Subscribers and `BeforeEvent` interceptors must resolve
 
 This removes the startup hook's incidental conversation-size limit. Workflow
 engine, content-store, and model context limits still apply. It does not change
-the payload contracts of other hook types. The recorded storage command requires
-workflow protocol 21; drain protocol-20 runs before deploying this change.
+the payload contracts of other hook types. Workflow protocol 21 introduced
+the recorded storage command.
 
 **Event types:**
 

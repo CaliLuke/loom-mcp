@@ -24,10 +24,10 @@ import (
 type multimodalHistoryPlanner struct{}
 type multimodalHistoryClient struct{ modelClientFunc }
 
-const workflowMultimodalHistoryFile = "testdata/workflow_protocol_v21_multimodal.json"
+const workflowMultimodalHistoryFile = "testdata/" + workflowHistoryStem + "_multimodal.json"
 
 func TestGeneratedMultimodalWorkflowReplay(t *testing.T) {
-	assert.Equal(t, 21, api.WorkflowProtocolVersion)
+	assert.Equal(t, 22, api.WorkflowProtocolVersion)
 	data, err := os.ReadFile(workflowMultimodalHistoryFile)
 	require.NoError(t, err)
 	history, err := client.HistoryFromJSON(bytes.NewReader(data), client.HistoryJSONOptions{})

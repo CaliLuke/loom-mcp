@@ -112,12 +112,15 @@ including during response reads. See `docs/embeddings.md`.
   runs before deployment. Preserve protocol 14 overflow source classification,
   retry definition accounting and the fixed-rate progress check.
 
-- Current workflow protocol is 21. Oversized `run_started` inputs are stored
+- Current workflow protocol is 22. Drain v21 and older runs before deploying
+  v22 workers. Ordinary and confirmed calls share the tool deadline calculation.
+  Recompute it after confirmation waits so the active budget excludes the wait.
+  Oversized `run_started` inputs are stored
   before hook publication; `RunStartedEvent.InputRef` resolves the complete
   effective input under `RunContext.RootRunID`, with nil inline Input. Small
   inputs stay inline. Decode stored inputs with JSON duration nanosecond
   compatibility. Interceptors and planners retain full input access; hook
-  observers resolve InputRef. Drain older workflows before upgrading.
+  observers resolve InputRef.
   Every agent observes adopted call facts,
   sends sorted Models and runs the advisory guard, bounded overflow recovery and
   recall advertising. Threshold compaction is explicit or qualified-default; the shipped qualification table is empty. The existing
