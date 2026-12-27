@@ -64,10 +64,6 @@ type (
 		Subscribe() <-chan rmap.EventKind
 		Unsubscribe(ch <-chan rmap.EventKind)
 	}
-
-	rmapClusterMap struct {
-		m *rmap.Map
-	}
 )
 
 const outputReservationClusterKeySuffix = ".input-plus-max-output.v1"
@@ -116,7 +112,7 @@ func newPublicAdaptiveRateLimiter(
 ) *AdaptiveRateLimiter {
 	var cm clusterMap
 	if m != nil {
-		cm = &rmapClusterMap{m: m}
+		cm = m
 	}
 	limiter := newClusterAdaptiveRateLimiter(ctx, cm, key, initialTPM, maxTPM)
 	limiter.reserveOutput = reserveOutput
@@ -378,26 +374,6 @@ func (l *AdaptiveRateLimiter) setClusterCallbacks(onBackoff, onProbe func(newTPM
 	l.onBackoff = onBackoff
 	l.onProbe = onProbe
 	l.mu.Unlock()
-}
-
-func (m *rmapClusterMap) Get(key string) (string, bool) {
-	return m.m.Get(key)
-}
-
-func (m *rmapClusterMap) SetIfNotExists(ctx context.Context, key, value string) (bool, error) {
-	return m.m.SetIfNotExists(ctx, key, value)
-}
-
-func (m *rmapClusterMap) TestAndSet(ctx context.Context, key, test, value string) (string, error) {
-	return m.m.TestAndSet(ctx, key, test, value)
-}
-
-func (m *rmapClusterMap) Subscribe() <-chan rmap.EventKind {
-	return m.m.Subscribe()
-}
-
-func (m *rmapClusterMap) Unsubscribe(ch <-chan rmap.EventKind) {
-	m.m.Unsubscribe(ch)
 }
 
 func newClusterAdaptiveRateLimiter(ctx context.Context, m clusterMap, key string, initialTPM, maxTPM float64) *AdaptiveRateLimiter {

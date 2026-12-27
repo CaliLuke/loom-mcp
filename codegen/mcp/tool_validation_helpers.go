@@ -61,8 +61,5 @@ func collectEnumValues(attr *expr.AttributeExpr) []string {
 	for _, v := range attr.Validation.Values {
 		vals = append(vals, fmt.Sprint(v))
 	}
-	if len(vals) == 0 {
-		return nil
-	}
 	return vals
 }

@@ -994,7 +994,8 @@ type Planner interface {
 
 **PlanStart** receives the initial messages; **PlanResume** receives messages plus
 recent tool results. Both return a `PlanResult` containing tool calls, a final
-response, or an await request.
+response, or an await request. Returning `(nil, nil)` fails the activity with
+a non-retryable `planner_contract` error and discards staged presentations.
 
 `PlanStart` and `PlanResume` are workflow activities, so “one planner turn” does
 not imply one Go method invocation. Generated registrations use an infrastructure
@@ -2273,6 +2274,10 @@ deletes experiments. Redaction would invalidate exported request digests.
 
 ### Eval show and compare
 
+Stored final messages retain tool result image and document attachments. The
+reader rejects unknown fields on attachments while preserving application-defined
+tool inputs and result content, including exact JSON numbers.
+
 `eval.Show` renders one stored attempt with checks, scores, claim judgments, errors,
 run and trace IDs, and its reconstructed session. Judgments whose claim ID is
 absent from the attempt appear under `Orphan judgments`, with their recorded
@@ -3098,7 +3103,9 @@ The registration token is the immutable admission-generation fence. The exact
 token follows the request through provider claim, output deltas, overload
 control, completion, and consumer result filtering. Stale queued work is
 settled as `stale_registration`; it is never executed under a replacement
-provider generation.
+provider generation. If routing fails during a retry, only a terminal result
+from the original registration can override that failure. Redis checks the
+registration token and request digest before restoring a missing result event.
 
 This integration has separate ownership:
 

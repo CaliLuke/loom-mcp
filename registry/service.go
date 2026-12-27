@@ -514,8 +514,8 @@ func (s *Service) RetryTool(ctx context.Context, p *genregistry.RetryToolPayload
 }
 
 // retryTerminalOrError resolves a routing failure against the call record one
-// final time. A terminal committed after the first Attach is authoritative and
-// must replay even if its admission retired concurrently.
+// final time. Only the original registration's terminal can supersede the
+// routing failure, even when that registration has since retired.
 func (s *Service) retryTerminalOrError(
 	ctx context.Context,
 	prepared preparedToolCall,
@@ -527,7 +527,7 @@ func (s *Service) retryTerminalOrError(
 		prepared.toolUseID,
 		prepared.admissionDigest,
 	)
-	if err != nil || !admission.terminal {
+	if err != nil || !admission.terminal || admission.registrationToken != prepared.registrationToken {
 		return nil, routingErr
 	}
 	return s.replayCallToolResult(ctx, prepared.toolUseID, prepared.resultStreamID, admission)

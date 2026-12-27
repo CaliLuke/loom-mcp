@@ -174,7 +174,7 @@ func TestAgentGeneratedSurfacesUseCachedUniqueToolNames(t *testing.T) {
 		AllToolsets: []*ToolsetData{toolset},
 	}
 	cache := newToolSpecsDataCache()
-	cache.build = func(string, *service.Data, []*ToolData) (*toolSpecsData, error) {
+	cache.build = func(string, []*ToolData) (*toolSpecsData, error) {
 		return &toolSpecsData{tools: entries}, nil
 	}
 
@@ -309,9 +309,9 @@ func TestToolSpecsDataCacheMemoizesByGenerateTuple(t *testing.T) {
 
 	var builds int
 	cache := newToolSpecsDataCache()
-	cache.build = func(genpkg string, svc *service.Data, tools []*ToolData) (*toolSpecsData, error) {
+	cache.build = func(genpkg string, tools []*ToolData) (*toolSpecsData, error) {
 		builds++
-		return &toolSpecsData{genpkg: genpkg, svc: svc}, nil
+		return &toolSpecsData{}, nil
 	}
 
 	first, err := cache.specsForToolset("example.com/gen", toolset)
@@ -373,7 +373,7 @@ func TestToolSpecsDataCacheDistinguishesToolsetSubsets(t *testing.T) {
 
 	var builds int
 	cache := newToolSpecsDataCache()
-	cache.build = func(genpkg string, svc *service.Data, tools []*ToolData) (*toolSpecsData, error) {
+	cache.build = func(genpkg string, tools []*ToolData) (*toolSpecsData, error) {
 		builds++
 		return &toolSpecsData{tools: []*toolEntry{{Name: tools[0].QualifiedName}}}, nil
 	}

@@ -333,3 +333,36 @@ func TestStoreFrozenDraftRequiresMatchingRetainedSnapshot(t *testing.T) {
 		})
 	}
 }
+
+func TestCorruptDraftBlocksEditsUntilRecovered(t *testing.T) {
+	dir := t.TempDir()
+	store, err := candidate.Open(t.Context(), dir, testSurface(), baseline())
+	require.NoError(t, err)
+	draft, err := store.Create(t.Context())
+	require.NoError(t, err)
+	root, err := os.OpenRoot(dir)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, root.Close()) })
+	name := "draft-" + draft.ID + ".json"
+	original, err := root.ReadFile(name)
+	require.NoError(t, err)
+	edit := baseline()[0]
+	edit.Data = []byte("updated")
+	changes := []candidate.Edit{{Operation: candidate.Put, Component: edit}}
+	for _, bad := range []string{string(original[:len(original)-1]), string(original) + "{}", `{"unknown":true,` + string(original[1:])} {
+		require.NoError(t, root.WriteFile(name, []byte(bad), 0600))
+		_, err = store.Edit(t.Context(), draft.ID, draft.Revision, changes)
+		require.Error(t, err)
+		after, err := root.ReadFile(name)
+		require.NoError(t, err)
+		require.Equal(t, bad, string(after))
+	}
+	require.NoError(t, root.WriteFile(name, original, 0600))
+	recovered, err := store.Draft(t.Context(), draft.ID)
+	require.NoError(t, err)
+	require.Equal(t, draft, recovered)
+	next, err := store.Edit(t.Context(), draft.ID, draft.Revision, changes)
+	require.NoError(t, err)
+	require.Equal(t, draft.Revision+1, next.Revision)
+	require.Equal(t, edit.Data, next.Components[0].Data)
+}

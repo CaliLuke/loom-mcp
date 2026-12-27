@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/CaliLuke/loom-mcp/v2/expect"
+	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -132,8 +133,34 @@ func TestStoreFinalRejectsUnknownMembers(t *testing.T) {
 	for _, data := range []string{
 		`{"final":{"Role":"assistant","Parts":[],"Meta":{},"unexpected":true}}`,
 		`{"final":{"Role":"assistant","Parts":[{"Kind":"text","Text":"done","unexpected":true}],"Meta":{}}}`,
+		`{"final":{"Role":"user","Parts":[{"Kind":"tool_result","ToolUseID":"call","Parts":[{"Kind":"image","Format":"png","Bytes":"AQI=","unexpected":true}]}]}}`,
 	} {
 		var run StoredRun
 		require.Error(t, decodeStore([]byte(data), &run))
+	}
+}
+
+func TestStoredRunPreservesMultimodalToolParts(t *testing.T) {
+	image := model.ImagePart{Format: "png", Bytes: []byte{1, 2}}
+	doc := model.DocumentPart{Name: "receipt", Format: "pdf", Bytes: []byte{3, 4}}
+	input := map[string]any{"receipt": int64(9007199254740993)}
+	for _, message := range []*model.Message{
+		{Role: "assistant", Parts: []model.Part{
+			model.ThinkingPart{Text: "compare", Signature: "sig"},
+			model.CitationsPart{Text: "found"},
+			model.ToolUsePart{ID: "call", Name: "lookup", Input: input},
+		}},
+		{Role: "user", Parts: []model.Part{image, doc, model.CacheCheckpointPart{}}},
+		{Role: "user", Parts: []model.Part{
+			model.ToolResultPart{ToolUseID: "call", Content: input, Parts: []model.ToolResultContentPart{image, doc}},
+		}},
+	} {
+		data, err := encodeStore(StoredRun{Final: message})
+		require.NoError(t, err)
+		var loaded StoredRun
+		require.NoError(t, decodeStore(data, &loaded))
+		roundTrip, err := encodeStore(loaded)
+		require.NoError(t, err)
+		require.Equal(t, string(data), string(roundTrip))
 	}
 }

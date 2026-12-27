@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"net/http"
 	"reflect"
 	"strconv"
@@ -223,6 +222,10 @@ func normalizeJSONValue(v reflect.Value) (any, error) {
 	case reflect.Map:
 		return normalizeJSONMap(v)
 	case reflect.Struct:
+		// Keep JSON v2 omission semantics for tagged structs inside untyped envelopes.
+		if canMarshalJSONDirectly(v.Type()) {
+			return v.Interface(), nil
+		}
 		return normalizeJSONStruct(v)
 	default:
 		return v.Interface(), nil
@@ -702,7 +705,7 @@ func directJSONField(field reflect.StructField) (name string, omitempty, compati
 	}
 	for _, option := range parts[1:] {
 		switch option {
-		case "":
+		case "", "omitzero":
 		case "omitempty":
 			omitempty = true
 		default:
@@ -795,62 +798,27 @@ func isImplicitOmitNilField(v reflect.Value) bool {
 }
 
 func toInt64(raw any) (int64, error) {
-	switch v := raw.(type) {
-	case jsontext.Value:
-		return strconv.ParseInt(string(v), 10, 64)
-	case float64:
-		if math.Trunc(v) != v {
-			return 0, fmt.Errorf("not an integer")
-		}
-		return int64(v), nil
-	case int64:
-		return v, nil
-	case int:
-		return int64(v), nil
-	default:
+	v, ok := raw.(jsontext.Value)
+	if !ok {
 		return 0, fmt.Errorf("not an integer")
 	}
+	return strconv.ParseInt(string(v), 10, 64)
 }
 
 func toUint64(raw any) (uint64, error) {
-	switch v := raw.(type) {
-	case jsontext.Value:
-		return strconv.ParseUint(string(v), 10, 64)
-	case float64:
-		if v < 0 || math.Trunc(v) != v {
-			return 0, fmt.Errorf("not an unsigned integer")
-		}
-		return uint64(v), nil
-	case uint64:
-		return v, nil
-	case int64:
-		if v < 0 {
-			return 0, fmt.Errorf("negative integer")
-		}
-		return uint64(v), nil
-	case int:
-		if v < 0 {
-			return 0, fmt.Errorf("negative integer")
-		}
-		return uint64(v), nil
-	default:
+	v, ok := raw.(jsontext.Value)
+	if !ok {
 		return 0, fmt.Errorf("not an unsigned integer")
 	}
+	return strconv.ParseUint(string(v), 10, 64)
 }
 
 func toFloat64(raw any) (float64, error) {
-	switch v := raw.(type) {
-	case jsontext.Value:
-		return strconv.ParseFloat(string(v), 64)
-	case float64:
-		return v, nil
-	case int64:
-		return float64(v), nil
-	case int:
-		return float64(v), nil
-	default:
+	v, ok := raw.(jsontext.Value)
+	if !ok {
 		return 0, fmt.Errorf("not a number")
 	}
+	return strconv.ParseFloat(string(v), 64)
 }
 
 func newJSONTypeError(raw any, goType reflect.Type) error {

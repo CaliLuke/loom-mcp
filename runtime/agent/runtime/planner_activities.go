@@ -69,7 +69,9 @@ func (r *Runtime) PlanStartActivity(ctx context.Context, input *PlanActivityInpu
 	if out, handled, err := r.resolvePlanActivityRecovery(ctx, events, recoveryRecorder, input, err); handled {
 		return out, err
 	}
-	r.logger.Info(ctx, "PlanStartActivity returning PlanResult", "tool_calls", len(result.ToolCalls), "final_response", result.FinalResponse != nil, "await", result.Await != nil)
+	if result != nil {
+		r.logger.Info(ctx, "PlanStartActivity returning PlanResult", "tool_calls", len(result.ToolCalls), "final_response", result.FinalResponse != nil, "await", result.Await != nil)
+	}
 	return r.completePlanActivity(ctx, result, input, events, recoveryRecorder)
 }
 
@@ -438,12 +440,6 @@ func (r *Runtime) reminderSnapshot(runID string) []reminder.Reminder {
 
 // planStart invokes the planner's PlanStart method with tracing.
 func (r *Runtime) planStart(ctx context.Context, reg *AgentRegistration, input *planner.PlanInput) (*planner.PlanResult, error) {
-	if reg.Planner == nil {
-		return nil, errors.New("planner not configured")
-	}
-	if input == nil {
-		return nil, errors.New("plan input is required")
-	}
 	tracer := r.tracer
 	if tracer == nil {
 		tracer = telemetry.NoopTracer{}
@@ -458,12 +454,6 @@ func (r *Runtime) planStart(ctx context.Context, reg *AgentRegistration, input *
 
 // planResume invokes the planner's PlanResume method with tracing.
 func (r *Runtime) planResume(ctx context.Context, reg *AgentRegistration, input *planner.PlanResumeInput) (*planner.PlanResult, error) {
-	if reg.Planner == nil {
-		return nil, errors.New("planner not configured")
-	}
-	if input == nil {
-		return nil, errors.New("plan resume input is required")
-	}
 	tracer := r.tracer
 	if tracer == nil {
 		tracer = telemetry.NoopTracer{}
@@ -516,6 +506,9 @@ func (r *Runtime) plannerContext(ctx context.Context, input *PlanActivityInput, 
 // preparePlanActivityCalls validates clarification questions and completes policy
 // and identity changes before presentation commit and storage.
 func (r *Runtime) preparePlanActivityCalls(ctx context.Context, input *PlanActivityInput, result *planner.PlanResult) error {
+	if result == nil {
+		return engine.NewNonRetryableApplicationError("planner returned nil PlanResult", PlannerContractErrorType, nil, nil)
+	}
 	if err := validatePlannerClarificationQuestions(result); err != nil {
 		return err
 	}

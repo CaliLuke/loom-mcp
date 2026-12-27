@@ -7,7 +7,7 @@ import (
 	"github.com/CaliLuke/loom/codegen/service"
 )
 
-type toolSpecsDataBuildFunc func(genpkg string, svc *service.Data, tools []*ToolData) (*toolSpecsData, error)
+type toolSpecsDataBuildFunc func(genpkg string, tools []*ToolData) (*toolSpecsData, error)
 
 type toolSpecsDataCacheKey struct {
 	genpkg               string
@@ -46,12 +46,12 @@ func (c *toolSpecsDataCache) specsForToolset(genpkg string, ts *ToolsetData) (*t
 		key.toolsetQualifiedName = ts.Name
 	}
 	if c == nil {
-		return buildToolSpecsDataFor(genpkg, svc, ts.Tools)
+		return buildToolSpecsDataFor(genpkg, ts.Tools)
 	}
 	if specs, ok := c.entries[key]; ok {
 		return specs, nil
 	}
-	specs, err := c.build(genpkg, svc, ts.Tools)
+	specs, err := c.build(genpkg, ts.Tools)
 	if err != nil {
 		return nil, err
 	}

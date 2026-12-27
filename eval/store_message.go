@@ -61,7 +61,20 @@ func validateStoredPart(data []byte, part model.Part) error {
 	case model.ToolUsePart:
 		target = &value
 	case model.ToolResultPart:
-		target = &value
+		// Message JSON carries attachments separately from ToolResultPart's JSON fields.
+		var wire struct {
+			model.ToolResultPart
+			Parts []jsontext.Value
+		}
+		if err := json.Unmarshal(encoded, &wire, json.RejectUnknownMembers(true)); err != nil {
+			return err
+		}
+		for i, attachment := range value.Parts {
+			if err := validateStoredPart(wire.Parts[i], attachment); err != nil {
+				return fmt.Errorf("Parts[%d]: %w", i, err)
+			}
+		}
+		return nil
 	case model.CacheCheckpointPart:
 		target = &value
 	default:

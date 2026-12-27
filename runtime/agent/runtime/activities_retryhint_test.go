@@ -141,6 +141,26 @@ func TestGeneratedRetryHintsAreBounded(t *testing.T) {
 	requireRetryHintWithinBound(t, decodeHint)
 }
 
+func TestRetryHintBudgetIncludesJSONEscapes(t *testing.T) {
+	hint := &planner.RetryHint{
+		Tool: "svc.lookup", Reason: planner.RetryReasonMissingFields,
+		Message: strings.Repeat("界\"", 384), ClarifyingQuestion: strings.Repeat("\"", 1024),
+		MissingFields: []string{strings.Repeat("\\", 96)},
+		PriorInput:    map[string]any{"secret": "value"},
+	}
+	bounded := BoundGeneratedRetryHint(hint)
+	require.NotNil(t, bounded)
+	requireRetryHintWithinBound(t, bounded)
+	require.NotEmpty(t, bounded.Message)
+	require.Less(t, len(bounded.Message), len(hint.Message))
+	require.True(t, strings.HasPrefix(hint.Message, bounded.Message))
+	require.Equal(t, hint.ClarifyingQuestion, bounded.ClarifyingQuestion)
+	require.Equal(t, hint.MissingFields, bounded.MissingFields)
+
+	hint.Tool = tools.Ident(strings.Repeat("tool", maxGeneratedRetryHintBytes))
+	require.Nil(t, BoundGeneratedRetryHint(hint), "an identity that cannot fit must never be truncated")
+}
+
 func TestActivityRetryHintRemainsBoundedAfterFieldContractEnrichment(t *testing.T) {
 	t.Parallel()
 

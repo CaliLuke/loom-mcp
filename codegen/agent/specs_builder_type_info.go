@@ -141,20 +141,13 @@ func (b *toolSpecBuilder) buildTypeInfo(tool *ToolData, att *goaexpr.AttributeEx
 		return existing, nil
 	}
 
-	// Preserve user types so codecs reference service user types explicitly
-	// (e.g., *alpha.Doc) even for non-method-backed tools. This ensures
-	// deterministic aliasing and imports and matches the repository tests
-	// which assert service-qualified references in generated codecs.
-	//
-	defineType := false
-	// Materialize the PUBLIC tool-facing type as a service-level shape:
-	// required fields are non-pointers; defaults behave normally.
+	// Public tool types use value fields for required arguments and apply defaults.
 	const (
 		publicPtr      = false
 		publicDefaults = true
 	)
 	att = b.ensureNestedLocalTypes(scope, att, publicPtr, publicDefaults)
-	tt, defLine, fullRef, imports := b.materialize(typeName, att, scope, defineType, publicPtr, publicDefaults)
+	tt, defLine, fullRef, imports := b.materialize(typeName, att, scope, publicPtr, publicDefaults)
 	// Collect any union sum types referenced by this tool type so the toolset
 	// package can emit their definitions once.
 	b.collectUnionSumTypes(scope, tt)
@@ -366,14 +359,7 @@ func AdvertisedPayloadAttribute(att *goaexpr.AttributeExpr, injected []string) (
 	if len(injected) == 0 || att == nil {
 		return att, nil
 	}
-	out := goaexpr.DupAtt(att)
-	if ut, ok := out.Type.(goaexpr.UserType); ok {
-		inner := goaexpr.DupAtt(ut.Attribute())
-		out.Type = inner.Type
-		if out.Validation == nil {
-			out.Validation = inner.Validation
-		}
-	}
+	out := copyInjectionPayload(att)
 	obj := goaexpr.AsObject(out.Type)
 	if obj == nil {
 		return nil, fmt.Errorf("injected fields require object payload, got %T", out.Type)
@@ -382,15 +368,14 @@ func AdvertisedPayloadAttribute(att *goaexpr.AttributeExpr, injected []string) (
 		if !removeObjectField(obj, field) {
 			return nil, fmt.Errorf("injected field %q not found in payload", field)
 		}
-		removeRequiredField(out, field)
+		if out.Validation != nil {
+			out.Validation.RemoveRequired(field)
+		}
 	}
 	return out, nil
 }
 
 func removeObjectField(obj *goaexpr.Object, field string) bool {
-	if obj == nil {
-		return false
-	}
 	for i, nat := range *obj {
 		if nat != nil && nat.Name == field {
 			*obj = append((*obj)[:i], (*obj)[i+1:]...)
@@ -398,20 +383,6 @@ func removeObjectField(obj *goaexpr.Object, field string) bool {
 		}
 	}
 	return false
-}
-
-func removeRequiredField(att *goaexpr.AttributeExpr, field string) {
-	if att == nil || att.Validation == nil || len(att.Validation.Required) == 0 {
-		return
-	}
-	required := att.Validation.Required
-	for i, name := range required {
-		if name == field {
-			required = append(required[:i], required[i+1:]...)
-			att.Validation.Required = required
-			return
-		}
-	}
 }
 
 func exampleInputGoExpr(exampleJSON []byte) (string, bool) {

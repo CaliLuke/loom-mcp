@@ -245,9 +245,6 @@ func (e *toolBatchExec) synthesizeToolError(ctx context.Context, call planner.To
 		Error:      toolErr,
 		RetryHint:  retryHintFromExecutionFailure(call.Name, failure),
 	}
-	if _, ok := e.r.toolSpec(call.Name); !ok {
-		return e.synthesizeUnknownToolResult(ctx, call, duration)
-	}
 	resultJSON, err := e.r.materializeToolResult(ctx, call, toolRes)
 	if err != nil {
 		return nil, err

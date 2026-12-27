@@ -316,6 +316,11 @@ nullable, independently of whether the field is optional. For a limit with
 `Default(50)`, `Minimum(1)`, and `Maximum(200)`, omission dispatches 50, values 1
 and 200 dispatch unchanged, and 0, -1, 201, and `null` are rejected.
 
+For fully tagged structs that use the direct JSON v2 encoding path,
+`MarshalCanonicalJSON` preserves zero numbers and `false` with `omitempty`,
+even when a map or an untagged envelope contains the struct. Use `omitzero`
+to omit those values.
+
 Recovery examples prefer valid authored examples and defaults. UUID fields can
 use a deterministic valid UUID. Every supplied example must pass the complete
 input schema, including string formats and patterns. If synthesis cannot satisfy

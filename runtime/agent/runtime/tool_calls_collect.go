@@ -104,13 +104,6 @@ func (e *toolBatchExec) collectActivityExecution(wfCtx engine.WorkflowContext, c
 		return nil, fmt.Errorf("tool %q returned nil output", info.call.Name)
 	}
 	duration := wfCtx.Now().Sub(info.startTime)
-	if _, ok := e.r.toolSpec(info.call.Name); !ok {
-		tr, synthErr := e.synthesizeUnknownToolResult(ctx, info.call, duration)
-		if synthErr != nil {
-			return nil, synthErr
-		}
-		return Executed(tr), nil
-	}
 	toolRes, err := e.decodeActivityToolResult(info, out)
 	if err != nil {
 		return nil, err
@@ -228,9 +221,6 @@ func (e *toolBatchExec) collectChildResult(wfCtx engine.WorkflowContext, ctx con
 		return nil, err
 	}
 	duration := wfCtx.Now().Sub(info.startTime)
-	if _, ok := e.r.toolSpec(info.call.Name); !ok {
-		return e.synthesizeUnknownToolResult(ctx, info.call, duration)
-	}
 	resultJSON, err := e.r.materializeToolResult(ctx, info.call, tr)
 	if err != nil {
 		return nil, err

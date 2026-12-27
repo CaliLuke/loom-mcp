@@ -190,29 +190,14 @@ func primitiveCanonical(attr *expr.AttributeExpr, p expr.Primitive) any {
 	if attr != nil && attr.Validation != nil && len(attr.Validation.Values) > 0 {
 		return attr.Validation.Values[0]
 	}
-	switch p.Kind() {
-	case expr.BooleanKind:
+	switch p {
+	case expr.Boolean:
 		return false
-	case expr.IntKind, expr.Int32Kind, expr.Int64Kind,
-		expr.UIntKind, expr.UInt32Kind, expr.UInt64Kind:
-		return 0
-	case expr.Float32Kind, expr.Float64Kind:
-		return 0
-	case expr.StringKind:
-		// The runtime required-field validator rejects "" for required
-		// strings, so emitting an empty string in the canonical example
-		// would produce a hint that a client cannot follow without
-		// looping on the same error. Use a non-empty placeholder.
+	case expr.String, expr.Bytes:
+		// Required strings need a non-empty recovery example.
 		return "example"
-	case expr.BytesKind:
-		return "example"
-	case expr.AnyKind:
-		return nil
-	case expr.ArrayKind, expr.ObjectKind, expr.MapKind,
-		expr.UnionKind, expr.UserTypeKind, expr.ResultTypeKind:
-		// Non-primitive kinds are handled by the calling switch in
-		// canonicalValue; reaching here means the IR violated the
-		// expr.Primitive contract.
+	case expr.Any, expr.Int, expr.Int32, expr.Int64, expr.UInt, expr.UInt32, expr.UInt64, expr.Float32, expr.Float64:
+		// canonicalValue handles numbers before dispatching to primitives.
 		return nil
 	}
 	return nil

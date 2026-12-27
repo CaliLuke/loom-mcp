@@ -1,14 +1,12 @@
 package codegen
 
 import (
-	"path"
 	"sort"
 	"strings"
 
 	"github.com/CaliLuke/loom-mcp/v2/codegen/internal/jsontransport"
 	"github.com/CaliLuke/loom-mcp/v2/codegen/shared"
 	"github.com/CaliLuke/loom/codegen"
-	"github.com/CaliLuke/loom/codegen/service"
 	goaexpr "github.com/CaliLuke/loom/expr"
 )
 
@@ -17,15 +15,12 @@ import (
 //
 // useDefault controls default-value pointer elision for primitive fields in
 // object types (see goa expr.AttributeExpr.IsPrimitivePointer).
-func (b *toolSpecBuilder) materialize(typeName string, att *goaexpr.AttributeExpr, scope *codegen.NameScope, defineType bool, ptr bool, useDefault bool) (tt *goaexpr.AttributeExpr, defLine string, fullRef string, imports []*codegen.ImportSpec) {
+func (b *toolSpecBuilder) materialize(typeName string, att *goaexpr.AttributeExpr, scope *codegen.NameScope, ptr bool, useDefault bool) (tt *goaexpr.AttributeExpr, defLine string, fullRef string, imports []*codegen.ImportSpec) {
 	if att.Type == goaexpr.Empty {
 		// Synthesize a concrete, named empty payload type so templates
 		// always have a valid type reference. Using an alias keeps
 		// pointer/value semantics straightforward and avoids generating
 		// unnecessary struct declarations.
-		if defineType {
-			return att, typeName + " struct{}", typeName, nil
-		}
 		return att, typeName + " = struct{}", typeName, nil
 	}
 
@@ -42,11 +37,7 @@ func (b *toolSpecBuilder) materialize(typeName string, att *goaexpr.AttributeExp
 		// shared types (pkg "types") as if they were local and emit
 		// `TaskDefinition` instead of `types.TaskDefinition`.
 		rhs := scope.GoTypeDef(stripStructPkgMeta(dt.Attribute()), ptr, useDefault)
-		if defineType {
-			defLine = typeName + " " + rhs
-		} else {
-			defLine = typeName + " = " + rhs
-		}
+		defLine = typeName + " = " + rhs
 		fullRef = typeName
 		// Use the underlying attribute for schema/validation walks so we don't emit
 		// validators for the *design* user type name (which does not exist in the
@@ -118,13 +109,7 @@ func (b *toolSpecBuilder) materialize(typeName string, att *goaexpr.AttributeExp
 		// service package qualification so nested service user types are
 		// referenced locally.
 		rhs := scope.GoTypeDef(att, ptr, useDefault)
-		if defineType {
-			// Emit a concrete struct type when code generation needs a named
-			// definition instead of a type alias.
-			defLine = typeName + " " + rhs
-		} else {
-			defLine = typeName + " = " + rhs
-		}
+		defLine = typeName + " = " + rhs
 		fullRef = typeName
 	default:
 		// Primitives (and other scalar types): alias to the underlying type so
@@ -165,36 +150,21 @@ func stableTypeKey(tool *ToolData, usage typeUsage, qualifier string) string {
 }
 
 // newToolSpecsData constructs an empty toolSpecsData container.
-func newToolSpecsData(genpkg string, svc *service.Data) *toolSpecsData {
+func newToolSpecsData() *toolSpecsData {
 	return &toolSpecsData{
-		svc:    svc,
-		genpkg: genpkg,
-		types:  make(map[string]*typeData),
+		types: make(map[string]*typeData),
 	}
 }
 
 // newToolSpecBuilder constructs a builder for one specs package generation run.
-func newToolSpecBuilder(genpkg string, svc *service.Data) *toolSpecBuilder {
+func newToolSpecBuilder(genpkg string) *toolSpecBuilder {
 	// Use a fresh NameScope per specs package generation. This matches Goa’s
 	// transport generators and avoids accumulating suffixes across multiple
 	// generator passes (e.g., Find3).
 	scope := codegen.NewNameScope()
-	svcImports := make(map[string]*codegen.ImportSpec)
-	for _, im := range svc.UserTypeImports {
-		if im.Path == "" {
-			continue
-		}
-		alias := im.Name
-		if alias == "" {
-			alias = path.Base(im.Path)
-		}
-		svcImports[alias] = im
-	}
 	return &toolSpecBuilder{
 		genpkg:                   genpkg,
-		service:                  svc,
 		svcScope:                 scope,
-		svcImports:               svcImports,
 		types:                    make(map[string]*typeData),
 		helperScope:              scope,
 		unions:                   make(map[string]*jsontransport.UnionType),

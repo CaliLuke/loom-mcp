@@ -6,17 +6,14 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/CaliLuke/loom-mcp/v2/codegen/shared"
 	"github.com/CaliLuke/loom/codegen"
-	"github.com/CaliLuke/loom/codegen/service"
 	goaexpr "github.com/CaliLuke/loom/expr"
 )
 
-// buildToolSpecsDataFor builds specs/types/codecs data for the provided tool
-// slice using the owning service as the context for type/import resolution.
-func buildToolSpecsDataFor(genpkg string, svc *service.Data, tools []*ToolData) (*toolSpecsData, error) {
-	data := newToolSpecsData(genpkg, svc)
-	builder := newToolSpecBuilder(genpkg, svc)
+// buildToolSpecsDataFor builds the specs, types and codecs for a toolset.
+func buildToolSpecsDataFor(genpkg string, tools []*ToolData) (*toolSpecsData, error) {
+	data := newToolSpecsData()
+	builder := newToolSpecBuilder(genpkg)
 	for _, sourceTool := range tools {
 		toolCopy := *sourceTool
 		tool := &toolCopy
@@ -363,9 +360,6 @@ func (d *toolSpecsData) typeImports() []*codegen.ImportSpec {
 			}
 			uniq[im.Path] = im
 		}
-		if info.ServiceImport != nil && info.ServiceImport.Path != "" {
-			uniq[info.ServiceImport.Path] = info.ServiceImport
-		}
 	}
 	if len(uniq) == 0 {
 		return nil
@@ -395,31 +389,12 @@ func (d *toolSpecsData) codecsImports() []*codegen.ImportSpec {
 		base = append(base, codegen.SimpleImport("unicode/utf8"))
 	}
 	extra := make(map[string]*codegen.ImportSpec)
-	needsServiceImport := false
-	serviceImportPath := shared.JoinImportPath(d.genpkg, d.svc.PathName)
 	for _, info := range d.typesList() {
-		if info.Import != nil && info.Import.Path != "" {
-			extra[info.Import.Path] = info.Import
-			if info.Import.Name == d.svc.PkgName {
-				needsServiceImport = true
-			}
-		}
-		if info.ServiceImport != nil && info.ServiceImport.Path != "" {
-			extra[info.ServiceImport.Path] = info.ServiceImport
-			if info.ServiceImport.Name == d.svc.PkgName {
-				needsServiceImport = true
-			}
-		}
 		for _, im := range info.TypeImports {
 			if im.Path == "" {
 				continue
 			}
 			extra[im.Path] = im
-		}
-	}
-	if needsServiceImport && serviceImportPath != "" {
-		if _, exists := extra[serviceImportPath]; !exists {
-			extra[serviceImportPath] = &codegen.ImportSpec{Name: d.svc.PkgName, Path: serviceImportPath}
 		}
 	}
 	if len(extra) > 0 {

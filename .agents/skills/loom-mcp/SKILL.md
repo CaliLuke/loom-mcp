@@ -271,7 +271,9 @@ including during response reads. See `docs/embeddings.md`.
 - One deterministic registration token fences provider membership, calls,
   claims, deltas, overload control, and results. Never execute stale queued work
   under a replacement generation or turn post-admission uncertainty into a
-  retryable planner failure.
+  retryable planner failure. Retry replay requires the original token even on
+  the final read after a routing failure. Restore a terminal event only after
+  checking the token and request digest atomically.
 - Registry call admission is durable per run/tool-call identity. Exact replay
   observes the same decision and independently readable retained result stream;
   publication backlog checks are atomic and trimming is garbage collection.
@@ -287,7 +289,8 @@ including during response reads. See `docs/embeddings.md`.
   the planner activity before committing model presentations or storing result
   content; discard staged presentations. Use non-retryable
   `engine.ApplicationError` failures with type `runtime.PlannerContractErrorType`
-  (`planner_contract`) for planner awaits. All tool-result shape, bounds, retry
+  (`planner_contract`) for planner awaits and nil results returned without an
+  error by either planner method. All tool-result shape, bounds, retry
   hint and pause violations use `runtime.ToolResultContractErrorType`
   (`tool_result_contract`) at the root so engine adapters preserve classification
   across activity, provided/external, child, inline, timeout and synthesized
@@ -593,9 +596,12 @@ including during response reads. See `docs/embeddings.md`.
 - `Inject(...)` fields are server-owned: generated public payload structs and
   codecs keep them for runtime injection, while generated
   `ToolSpec.Payload.Schema`, `ExampleJSON`, and `ExampleInput` hide them and
-  remove them from model-facing `required`. Injection renderers must inspect
+  remove them from model-facing `required`. Preserve requirements from both
+  the named type and the tool's `Args` declaration. Injection renderers must inspect
   the prepared public payload field and emit pointer or value assignments that
   match its generated Go type.
+- Keep direct JSON v2 encoding semantics for fully tagged structs in nested
+  MCP envelopes. With `omitempty`, zero and false remain explicit.
 - Generated method dispatchers with injected fields validate `MapPayload` output
   before field injection. Mapper errors, nil results, and wrong types become tool
   errors, not panics.
@@ -928,6 +934,8 @@ including during response reads. See `docs/embeddings.md`.
   Map Claim fields explicitly. See references/runtime-contracts.md.
 - Keep generated assistant imports in the fixture module. The root module's
   eval tests cover pure contracts and custom callbacks without fixture imports.
+- Preserve image and document attachments in stored tool results. Validate
+  their fields strictly and preserve dynamic JSON numbers exactly.
 - Show/Summary read stored verdicts and reconstruct trajectories. ShowJSON embeds
   trajectories by default; Export adds raw exports. Compare pools repeats on the
   scenario/item intersection, with integer pass fractions, changed check/claim

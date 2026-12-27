@@ -11,6 +11,7 @@ import (
 	. "github.com/CaliLuke/loom-mcp/v2/dsl"
 	agentsexpr "github.com/CaliLuke/loom-mcp/v2/expr/agent"
 	mcpexpr "github.com/CaliLuke/loom-mcp/v2/expr/mcp"
+	"github.com/CaliLuke/loom-mcp/v2/runtime/mcp/sdkbridge"
 	gcodegen "github.com/CaliLuke/loom/codegen"
 	. "github.com/CaliLuke/loom/dsl"
 	"github.com/CaliLuke/loom/eval"
@@ -37,7 +38,14 @@ func TestUnifiedToolSurfaceProjectionData(t *testing.T) {
 	require.NotContains(t, tool.InputSchema, "session_id")
 	require.Equal(t, "lookup_tools.projected_lookup_tool", tool.RuntimeToolName)
 	require.Equal(t, "DispatchProjectedLookupToolMethod", tool.DispatcherFuncName)
-	require.JSONEq(t, `{"query":"example"}`, tool.ExampleArguments)
+	require.NoError(t, sdkbridge.ValidateToolArguments([]byte(tool.ExampleArguments), tool.InputSchema))
+	require.Error(t, sdkbridge.ValidateToolArguments([]byte(`{"locale":"en"}`), tool.InputSchema))
+	require.Error(t, sdkbridge.ValidateToolArguments([]byte(`{"query":"news"}`), tool.InputSchema))
+	require.JSONEq(t, `{"query":"example","locale":"example"}`, tool.ExampleArguments)
+
+	method := goaexpr.Root.Service("assistant").Method("projected_lookup")
+	require.True(t, method.Payload.IsRequired("session_id"))
+	require.False(t, method.Payload.IsRequired("locale"))
 }
 
 func TestUnifiedToolSurfaceNoExposureCompatibility(t *testing.T) {
@@ -130,6 +138,7 @@ func runProjectionCodegenDesign(t *testing.T) []eval.Root {
 		payload := Type("LookupPayload", func() {
 			Attribute("query", String)
 			Attribute("session_id", String)
+			Attribute("locale", String)
 			Required("query", "session_id")
 		})
 		result := Type("LookupResult", func() {
@@ -148,7 +157,7 @@ func runProjectionCodegenDesign(t *testing.T) []eval.Root {
 			Agent("planner", "Planner", func() {
 				Use("lookup_tools", func() {
 					Tool("projected_lookup_tool", "Lookup through runtime and MCP", func() {
-						Args(payload)
+						Args(payload, func() { Required("locale") })
 						Return(result)
 						Inject("session_id")
 						BindTo("assistant", "projected_lookup")

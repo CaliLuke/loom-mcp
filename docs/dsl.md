@@ -1304,6 +1304,10 @@ examples fail generation with the tool and field path.
 2. Exposed in generated structs
 3. Populated by generated injection helpers from runtime metadata or run labels
 
+When `Args` adds required fields to a named payload, the model-facing schema
+and recovery example retain the requirements from both declarations. Only
+the injected fields drop out of the required list.
+
 ```go
 Tool("get_data", "Get user data", func() {
     Args(func() {

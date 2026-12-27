@@ -670,9 +670,6 @@ func parseToolArguments(raw string) (rawjson.Message, error) {
 		return nil, nil
 	}
 	data := []byte(raw)
-	if len(data) == 0 {
-		return nil, nil
-	}
 	if !jsontext.Value(data).IsValid() {
 		return nil, errors.New("invalid JSON")
 	}

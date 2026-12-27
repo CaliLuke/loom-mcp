@@ -167,6 +167,16 @@ func TestLostDispatchLeaseCommitsAndRestoresOutcomeUnknown(t *testing.T) {
 	require.NoError(t, err)
 	resultStreamKey := pulseStreamKeyPrefix + toolregistry.ResultStreamID(call.ToolUseID)
 	require.EqualValues(t, 1, rdb.XDel(ctx, resultStreamKey, oldEventID).Val())
+	// A retry that read an earlier generation must not restore this terminal.
+	streamID := toolregistry.ResultStreamID(call.ToolUseID)
+	digest, err := rdb.HGet(ctx, callKey, "digest").Result()
+	require.NoError(t, err)
+	stale := callAdmission{key: callKey, terminal: true, registrationToken: "retired", digest: digest}
+	require.ErrorIs(t, store.RestoreTerminal(ctx, stale, streamID), errCallAdmissionNotFound)
+	stale.registrationToken, stale.digest = admission.RegistrationToken, "earlier-request"
+	require.ErrorIs(t, store.RestoreTerminal(ctx, stale, streamID), errCallAdmissionNotFound)
+	require.Equal(t, oldEventID, rdb.HGet(ctx, callKey, "terminal_event_id").Val())
+
 	replayed, err := svc.CallTool(ctx, callPayload)
 	require.NoError(t, err)
 	assert.Equal(t, call, replayed)

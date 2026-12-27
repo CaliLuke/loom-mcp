@@ -349,8 +349,10 @@ redis.call(
 return 1
 `)
 	restoreCallTerminalScript = redis.NewScript(`
-if redis.call("HGET", KEYS[1], "terminal") ~= "1" then
-  return 0
+if redis.call("HGET", KEYS[1], "registration_token") ~= ARGV[3]
+or redis.call("HGET", KEYS[1], "digest") ~= ARGV[4]
+or redis.call("HGET", KEYS[1], "terminal") ~= "1" then
+  return redis.error_reply("CALLADMISSIONCHANGED")
 end
 local payload = redis.call("HGET", KEYS[1], "terminal_payload")
 if not payload or payload == "" then
@@ -709,6 +711,8 @@ func (s *callAdmissionStore) RestoreTerminal(
 		[]string{admission.key, pulseStreamKeyPrefix + resultStreamID},
 		toolregistry.ResultEventKey,
 		toolregistry.ResultStreamMaxLen,
+		admission.registrationToken,
+		admission.digest,
 	).Int()
 	if err != nil {
 		if redis.HasErrorPrefix(err, "CALLADMISSIONCHANGED") {

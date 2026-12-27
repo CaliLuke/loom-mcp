@@ -100,7 +100,7 @@ func agentErrorPropagationFixture(err error) (*AgentData, *toolSpecsDataCache) {
 	toolset.Agent = agent
 
 	cache := newToolSpecsDataCache()
-	cache.build = func(genpkg string, svc *service.Data, tools []*ToolData) (*toolSpecsData, error) {
+	cache.build = func(genpkg string, tools []*ToolData) (*toolSpecsData, error) {
 		return nil, err
 	}
 	return agent, cache

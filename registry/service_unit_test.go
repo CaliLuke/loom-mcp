@@ -24,6 +24,8 @@ type (
 	recordingCallAdmissions struct {
 		registrationToken string
 		attached          *callAdmission
+		reattached        *callAdmission
+		restored          bool
 		initialized       bool
 	}
 
@@ -191,6 +193,40 @@ func TestCallToolDoesNotReplanAfterAdmission(t *testing.T) {
 	var serviceErr *goa.ServiceError
 	require.ErrorAs(t, err, &serviceErr)
 	assert.Equal(t, "service_unavailable", serviceErr.Name)
+}
+
+func TestRetryToolAfterRegistrationRetires(t *testing.T) {
+	original := strings.Repeat("a", 64)
+	for _, tc := range []struct {
+		name   string
+		second callAdmission
+		replay bool
+	}{
+		{"original completed", callAdmission{registrationToken: original, terminal: true}, true},
+		{"still running", callAdmission{registrationToken: original}, false},
+		{"replacement completed", callAdmission{registrationToken: strings.Repeat("b", 64), terminal: true}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			admissions := &recordingCallAdmissions{attached: &callAdmission{registrationToken: original}, reattached: &tc.second}
+			svc := &Service{catalog: newToolsetCatalog(newTestCatalogMap(), newTestTimeSource(time.Unix(1_700_000_000, 0))), callAdmissions: admissions}
+			result, err := svc.RetryTool(t.Context(), &genregistry.RetryToolPayload{
+				Toolset: "retired", Tool: "lookup", PayloadJSON: []byte(`{}`),
+				ExpectedRegistrationToken: original, WireProtocolVersion: toolregistry.WireProtocolVersion,
+				Meta: &genregistry.ToolCallMeta{RunID: "run", SessionID: "session", ToolCallID: "call"},
+			})
+			assert.Equal(t, tc.replay, admissions.restored)
+			if tc.replay {
+				require.NoError(t, err)
+				require.NotNil(t, result)
+				assert.Equal(t, original, result.RegistrationToken)
+				return
+			}
+			var serviceErr *goa.ServiceError
+			require.ErrorAs(t, err, &serviceErr)
+			assert.Equal(t, "not_found", serviceErr.Name)
+			assert.Nil(t, result)
+		})
+	}
 }
 
 func TestPrepareToolCallIdentityRejectsMalformedJSON(t *testing.T) {
@@ -443,7 +479,11 @@ func (r *recordingCallAdmissions) Reject(
 
 func (r *recordingCallAdmissions) Attach(context.Context, string, string, string) (callAdmission, error) {
 	if r.attached != nil {
-		return *r.attached, nil
+		admission := *r.attached
+		if r.reattached != nil {
+			r.attached = r.reattached
+		}
+		return admission, nil
 	}
 	return callAdmission{}, errCallAdmissionNotFound
 }
@@ -454,6 +494,7 @@ func (r *recordingCallAdmissions) InitializeResultStream(context.Context, callAd
 }
 
 func (r *recordingCallAdmissions) RestoreTerminal(context.Context, callAdmission, string) error {
+	r.restored = true
 	return nil
 }
 

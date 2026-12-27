@@ -40,6 +40,7 @@ func TestCanonicalJSONReportsNestedTypeErrors(t *testing.T) {
 		{"map item escaped key", `{"a/b~c":true}`, "/a~1b~0c", &map[string]int{}},
 		{"bool", `"true"`, "", new(bool)},
 		{"unsigned negative", `-1`, "", new(uint64)},
+		{"unsigned type", `true`, "", new(uint64)},
 		{"unsigned overflow", `256`, "", new(uint8)},
 		{"signed overflow", `128`, "", new(int8)},
 		{"float overflow", `1e100`, "", new(float32)},
@@ -51,6 +52,25 @@ func TestCanonicalJSONReportsNestedTypeErrors(t *testing.T) {
 			require.ErrorAs(t, err, &semantic)
 			assert.Equal(t, tc.path, string(semantic.JSONPointer))
 		})
+	}
+}
+
+func TestCanonicalJSONPreservesTaggedValuesInEnvelopes(t *testing.T) {
+	type payload struct {
+		Count    int    `json:"count,omitempty"`
+		Enabled  bool   `json:"enabled,omitempty"`
+		Label    string `json:"label,omitempty"`
+		Optional int    `json:"optional,omitzero"`
+	}
+	value := payload{}
+	direct, err := MarshalCanonicalJSON(value)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"count":0,"enabled":false}`, string(direct))
+
+	for _, envelope := range []any{map[string]any{"data": value}, struct{ Data *payload }{&value}} {
+		data, err := MarshalCanonicalJSON(envelope)
+		require.NoError(t, err)
+		assert.JSONEq(t, `{"data":`+string(direct)+`}`, string(data))
 	}
 }
 

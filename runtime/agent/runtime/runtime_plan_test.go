@@ -92,6 +92,32 @@ func TestRunPlanActivityRejectsNilPlanResultWithoutCriticalPrefix(t *testing.T) 
 	require.NotContains(t, err.Error(), "CRITICAL:")
 }
 
+func TestPlanActivitiesRejectNilPlannerSuccess(t *testing.T) {
+	for _, phase := range []string{"start", "resume"} {
+		t.Run(phase, func(t *testing.T) {
+			rt := newTestRuntimeWithPlanner("service.agent", &stubPlanner{
+				start:  func(context.Context, *planner.PlanInput) (*planner.PlanResult, error) { return nil, nil },
+				resume: func(context.Context, *planner.PlanResumeInput) (*planner.PlanResult, error) { return nil, nil },
+			})
+			invoke := rt.PlanStartActivity
+			if phase == "resume" {
+				invoke = rt.PlanResumeActivity
+			}
+			out, err := invoke(t.Context(), &PlanActivityInput{
+				AgentID: "service.agent", RunID: "run",
+				RunContext: run.Context{RootRunID: "run", RunID: "run"},
+				View:       testSeedView(t, rt, []*model.Message{contentMessage("hello")}, "run"),
+			})
+			require.Nil(t, out)
+			var contract *engine.ApplicationError
+			require.ErrorAs(t, err, &contract)
+			require.Equal(t, PlannerContractErrorType, contract.Type)
+			require.True(t, contract.NonRetryable)
+			require.ErrorContains(t, err, "nil PlanResult")
+		})
+	}
+}
+
 func TestPlanStartActivityInvokesPlanner(t *testing.T) {
 	called := false
 	pl := &stubPlanner{start: func(ctx context.Context, input *planner.PlanInput) (*planner.PlanResult, error) {

@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"encoding/json/v2"
+	"errors"
 	"regexp"
 	"strings"
 	"testing"
@@ -21,6 +22,41 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestContinuationRetainsUserIndexProvenance(t *testing.T) {
+	rt := New()
+	_, err := rt.CreateSession(t.Context(), "session")
+	require.NoError(t, err)
+	user := contentMessage("choose blue\nprivate detail")
+	start := continuationTestStart(t, rt, "r1", []*model.Message{user})
+	record := index.CheckpointRecord{
+		Through: 1, Chain: start.Entries[0].Chain,
+		CitedUsers: []index.IndexLine{{ID: 1, Text: "choose blue"}},
+	}
+	data, err := json.Marshal(record)
+	require.NoError(t, err)
+	cp, err := rt.RunStore.Put(t.Context(), "r1", data)
+	require.NoError(t, err)
+	start.Continuation.View = index.ViewRef{Checkpoint: &cp, TailFrom: 2, Budget: compaction.RenderBudget(compaction.Settings{}, 60000, 0), ChainPos: 1}
+	continuationTestSeal(t, rt, "r1", start, true)
+	final := newTextAgentMessage(model.ConversationRoleAssistant, "final")
+	next := continuationTestStart(t, rt, "r2", []*model.Message{user, final, contentMessage("continue")})
+	require.Equal(t, "continued", next.Continuation.Outcome)
+	require.NotNil(t, next.Continuation.View.Checkpoint)
+	data, err = rt.RunStore.Get(t.Context(), "r2", *next.Continuation.View.Checkpoint)
+	require.NoError(t, err)
+	var copied index.CheckpointRecord
+	require.NoError(t, json.Unmarshal(data, &copied))
+	require.Len(t, copied.Earlier.Users, 1)
+	require.Len(t, copied.CitedUsers, 1)
+	for _, line := range []index.IndexLine{copied.Earlier.Users[0], copied.CitedUsers[0]} {
+		require.NotNil(t, line.Origin)
+		assert.Equal(t, "r1", line.Origin.Run)
+		assert.Equal(t, index.MessageID(1), line.Origin.ID)
+		assert.Contains(t, line.Text, "choose blue")
+		assert.NotContains(t, line.Text, "private detail")
+	}
+}
 
 func TestContinuationThreeRunReceiptRecallAndBoundedSummary(t *testing.T) {
 	rt := New(WithContextLimits(map[string]model.ContextLimits{"small": {ContextWindow: 8000}}))
@@ -93,7 +129,22 @@ func TestContinuationThreeRunReceiptRecallAndBoundedSummary(t *testing.T) {
 	assert.Equal(t, "old-call", listed.Entries[0].ID)
 	payload, err = json.Marshal(map[string]any{"read": map[string]any{"run": listed.Entries[0].Run, "id": listed.Entries[0].ID, "part": "result", "offset": 0}})
 	require.NoError(t, err)
-	result, err = rt.RecallActivity(t.Context(), &api.RecallActivityInput{RunID: "r3", Scope: "r3", ViewRef: third.Continuation.View, Head: third.IndexHead, Call: planner.ToolRequest{Payload: rawjson.Message(payload)}})
+	read := &api.RecallActivityInput{RunID: "r3", Scope: "r3", ViewRef: third.Continuation.View, Head: third.IndexHead, Call: planner.ToolRequest{Payload: rawjson.Message(payload)}}
+	denied := New(WithSessionStore(rt.SessionStore), WithRunStore(rt.RunStore), WithRunEventStore(rt.RunEventStore),
+		WithRecallAuthorizer(func(_ context.Context, access RecallAccess) error {
+			if access.TargetRunID == "r1" {
+				return errors.New("private denial reason")
+			}
+			return nil
+		}))
+	result, err = denied.RecallActivity(t.Context(), read)
+	require.NoError(t, err)
+	require.Equal(t, recall.CodeUnauthorized, result.Code)
+	data, err = rt.RunStore.Get(t.Context(), "r3", result.Result.Refs.Result)
+	require.NoError(t, err)
+	assert.NotContains(t, string(data), "private denial reason")
+	assert.NotContains(t, string(data), "original result from run one")
+	result, err = rt.RecallActivity(t.Context(), read)
 	require.NoError(t, err)
 	data, err = rt.RunStore.Get(t.Context(), "r3", result.Result.Refs.Result)
 	require.NoError(t, err)

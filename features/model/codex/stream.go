@@ -256,11 +256,6 @@ func (s *codexStreamer) Recv() (model.Chunk, error) { //nolint:gocyclo,maintidx 
 			s.emitted = true
 			return chunk, nil
 		}
-		if s.state.terminal {
-			s.response = s.terminalResponse()
-			s.eof = true
-			return nil, io.EOF
-		}
 	}
 }
 
@@ -592,9 +587,6 @@ func (s *codexStreamState) bindItem(item *itemState, id string, outputIndex *int
 			return errors.New("codex: conflicting completed output item identity")
 		}
 		s.items[id] = item
-	}
-	if outputIndex == nil {
-		return nil
 	}
 	if item.outputIndex >= 0 && item.outputIndex != *outputIndex {
 		return errors.New("codex: conflicting completed output item index")
@@ -930,9 +922,6 @@ func (s *codexStreamState) finishTool(item *itemState, complete string) ([]model
 }
 
 func (s *codexStreamState) finishResponse(eventType string, response wireResponse) ([]model.Chunk, error) { //nolint:maintidx // Terminal reconciliation validates one atomic state transition.
-	if s.terminal {
-		return nil, errors.New("codex: duplicate terminal response")
-	}
 	expectedStatus := "completed"
 	if eventType == wireIncompleteEvent {
 		expectedStatus = "incomplete"

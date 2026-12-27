@@ -3,7 +3,6 @@ package codegen
 import (
 	"github.com/CaliLuke/loom-mcp/v2/codegen/internal/jsontransport"
 	"github.com/CaliLuke/loom/codegen"
-	"github.com/CaliLuke/loom/codegen/service"
 	goaexpr "github.com/CaliLuke/loom/expr"
 )
 
@@ -13,10 +12,6 @@ type (
 	// codec functions during the generation process and provides them to
 	// templates for rendering.
 	toolSpecsData struct {
-		// svc is the Goa service that owns the tools.
-		svc *service.Data
-		// genpkg is the Go import path to the generated root (typically `<module>/gen`).
-		genpkg string
 		// Type metadata indexed by cache key for deduplication.
 		types map[string]*typeData
 		// Deterministic ordering of types for generation.
@@ -198,10 +193,6 @@ type (
 		// IsToolType is true when this entry represents a top-level tool-facing
 		// payload/result/sidecar type (not a nested helper type or JSON helper).
 		IsToolType bool
-		// Import spec for the type's package (when aliasing external types).
-		Import *codegen.ImportSpec
-		// Import spec for the service package (when referencing service types).
-		ServiceImport *codegen.ImportSpec
 		// Error message for nil values.
 		NilError string
 		// Error message for decode failures.
@@ -230,12 +221,8 @@ type (
 	toolSpecBuilder struct {
 		// Generation package base path.
 		genpkg string
-		// Service data for the owning service.
-		service *service.Data
 		// Name scope for service type references.
 		svcScope *codegen.NameScope
-		// Import specs for service types.
-		svcImports map[string]*codegen.ImportSpec
 		// Cache of generated type metadata indexed by cache key.
 		types map[string]*typeData
 		// helperScope provides a global scope to assign short, unique names
