@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 
+	"github.com/CaliLuke/loom-mcp/v2/internal/structured"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/model"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/rawjson"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/runstore"
@@ -14,13 +15,14 @@ import (
 
 // Renderer incrementally applies immutable entries within one run. It is not concurrency-safe.
 type Renderer struct {
-	ctx      context.Context
-	source   Source
-	messages []*model.Message
-	batch    MessageID
-	parts    []model.Part
-	hidden   map[string]bool
-	cleared  map[MessageID]string
+	ctx        context.Context
+	source     Source
+	messages   []*model.Message
+	normalized int
+	batch      MessageID
+	parts      []model.Part
+	hidden     map[string]bool
+	cleared    map[MessageID]string
 }
 
 // Render resolves entries in order without mutating them or their content.
@@ -31,7 +33,7 @@ func Render(ctx context.Context, entries []MessageEntry, source Source) ([]*mode
 	if err := r.Append(ctx, entries, source); err != nil {
 		return nil, err
 	}
-	return r.Messages()
+	return normalizeMessages(r.messages)
 }
 
 // RenderTail renders a selected suffix with hidden calls inherited from its
@@ -41,7 +43,7 @@ func RenderTail(ctx context.Context, entries []MessageEntry, source Source, hidd
 	if err := r.Append(ctx, entries, source); err != nil {
 		return nil, err
 	}
-	return r.Messages()
+	return normalizeMessages(r.messages)
 }
 
 // Append renders only new entries. Discard the renderer after an error.
@@ -70,7 +72,24 @@ func (r *Renderer) Append(ctx context.Context, entries []MessageEntry, source So
 
 // Messages returns an owned snapshot using the same JSON boundary as Temporal.
 func (r *Renderer) Messages() ([]*model.Message, error) {
-	data, err := json.Marshal(r.messages, json.Deterministic(true))
+	// Only new parts need the wire round trip. The normalized prefix still
+	// contains mutable maps and attachments, so callers need a deep copy.
+	if r.normalized < len(r.messages) {
+		tail, err := normalizeMessages(r.messages[r.normalized:])
+		if err != nil {
+			return nil, err
+		}
+		copy(r.messages[r.normalized:], tail)
+		r.normalized = len(r.messages)
+	}
+	if len(r.messages) == 0 {
+		return []*model.Message{}, nil
+	}
+	return structured.Clone(r.messages), nil
+}
+
+func normalizeMessages(messages []*model.Message) ([]*model.Message, error) {
+	data, err := json.Marshal(messages, json.Deterministic(true))
 	if err != nil {
 		return nil, err
 	}

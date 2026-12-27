@@ -23,10 +23,12 @@ func (r *Renderer) appendStructural(entry MessageEntry) error {
 		r.batch = entry.Batch
 		r.parts = append(r.parts, model.ToolResultPart{ToolUseID: entry.ToolUseIDs[0], Content: text, IsError: entry.Result != nil && entry.Result.Error != nil})
 	case HideBookkeeping:
+		r.normalized = 0
 		r.hideCalls(entry.ToolUseIDs)
 	case Reminders:
 		return r.appendReminders(s.Text)
 	case FinalizeResults:
+		r.normalized = 0
 		r.prepareFinalize()
 	case FinalizeHint:
 		r.appendText(model.ConversationRoleSystem, finalizeHint(s.Reason))

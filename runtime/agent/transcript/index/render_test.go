@@ -103,3 +103,44 @@ func TestViewRefOmitsReservedFields(t *testing.T) {
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"index_head":"head"}`, string(data))
 }
+
+func TestRendererOwnedIncrementalSnapshots(t *testing.T) {
+	attachments, err := json.Marshal(model.Message{Role: model.ConversationRoleUser, Parts: []model.Part{
+		model.ImagePart{Format: model.ImageFormatPNG, Bytes: []byte{1, 2, 3}},
+	}})
+	require.NoError(t, err)
+	source := func(_ context.Context, hash runstore.Hash) ([]byte, error) {
+		switch hash {
+		case "call", "hidden":
+			return []byte(`{"Name":"lookup","ToolCallID":"` + string(hash) + `","Payload":{"items":[42]}}`), nil
+		case "parts":
+			return attachments, nil
+		case "result":
+			return []byte(`{"text":"answer"}`), nil
+		default:
+			return nil, errors.New("unexpected content")
+		}
+	}
+	var renderer index.Renderer
+	var entries []index.MessageEntry
+	appendAndCompare := func(entry index.MessageEntry) []*model.Message {
+		t.Helper()
+		entries = append(entries, entry)
+		require.NoError(t, renderer.Append(t.Context(), []index.MessageEntry{entry}, source))
+		want, err := index.Render(t.Context(), entries, source)
+		require.NoError(t, err)
+		got, err := renderer.Messages()
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+		return got
+	}
+	calls := appendAndCompare(index.MessageEntry{ID: 1, Kind: index.Assistant, Calls: []runstore.Hash{"call"}})
+	input := calls[0].Parts[0].(model.ToolUsePart).Input.(map[string]any)
+	input["items"].([]any)[0] = "changed"
+	results := appendAndCompare(index.MessageEntry{ID: 2, Kind: index.ToolResult, Batch: 1, ToolUseIDs: []string{"call"}, Hash: "result", Result: &index.ResultProjection{Parts: "parts"}})
+	results[1].Parts[0].(model.ToolResultPart).Parts[0].(model.ImagePart).Bytes[0] = 99
+	appendAndCompare(index.MessageEntry{ID: 3, Kind: index.Assistant, Calls: []runstore.Hash{"hidden"}})
+	appendAndCompare(index.MessageEntry{ID: 4, Kind: index.Structural, ToolUseIDs: []string{"hidden"}, Structural: &index.StructuralEntry{Kind: index.HideBookkeeping, ProtocolVersion: 5}})
+	appendAndCompare(index.MessageEntry{ID: 5, Kind: index.Assistant, Calls: []runstore.Hash{"call"}})
+	appendAndCompare(index.MessageEntry{ID: 6, Kind: index.Structural, Structural: &index.StructuralEntry{Kind: index.FinalizeResults, ProtocolVersion: 5}})
+}

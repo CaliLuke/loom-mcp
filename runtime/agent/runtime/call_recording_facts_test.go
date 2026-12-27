@@ -247,3 +247,23 @@ func (c *recordingFactsClient) Complete(ctx context.Context, req *model.Request)
 	}
 	return c.recordingTestClient.Complete(ctx, req)
 }
+
+func TestPlannerRecordingRequiresSnapshotUntilSealedWithoutModels(t *testing.T) {
+	rt := New()
+	view := &loadedView{Messages: []*model.Message{contentMessage("original")}}
+	input := &PlanActivityInput{}
+	before := rt.newPlannerCallRecording(input, view)
+	require.NoError(t, rt.Seal(t.Context()))
+	empty := rt.newPlannerCallRecording(input, view)
+	assert.Empty(t, empty.view)
+
+	withModel := New()
+	require.NoError(t, withModel.RegisterModel("test", &recordingTestClient{}))
+	require.NoError(t, withModel.Seal(t.Context()))
+	after := withModel.newPlannerCallRecording(input, view)
+	view.Messages[0].Parts[0] = model.TextPart{Text: "mutated"}
+	for _, recording := range []*CallRecording{before, after} {
+		require.NoError(t, recording.viewErr)
+		assert.Equal(t, []*model.Message{contentMessage("original")}, recording.view)
+	}
+}

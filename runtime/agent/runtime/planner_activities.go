@@ -552,7 +552,14 @@ func (r *Runtime) restoreRecoveryCorrection(ctx context.Context, input *PlanActi
 func (r *Runtime) newPlannerCallRecording(input *PlanActivityInput, view *loadedView) *CallRecording {
 	recordedView := input.View
 	recordedView.IndexHead, recordedView.Pending = view.Head, nil
-	callRecording := NewCallRecording(r.RunStore, input.RunContext.RootRunID, recordedView, view.Messages, input.Step)
+	// Only a sealed, empty registry rules out a model call for this attempt.
+	messages := view.Messages
+	r.mu.RLock()
+	if r.registrationClosed && len(r.models) == 0 {
+		messages = nil
+	}
+	r.mu.RUnlock()
+	callRecording := NewCallRecording(r.RunStore, input.RunContext.RootRunID, recordedView, messages, input.Step)
 	callRecording.qualifications = r.contextQualifications
 	callRecording.maxModelCalls = input.MaxModelCalls
 	callRecording.configureOverflow(input)
