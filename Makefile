@@ -114,13 +114,19 @@ test: tools
 	$(MAKE) test-coverage
 	$(MAKE) test-codex-live
 
-test-race: tools
+# Eval compiles submitted helpers without race or coverage instrumentation.
+# Build their standard library dependencies before the preparation timer starts.
+.PHONY: component-helper-deps
+component-helper-deps:
+	GOWORK=off GO111MODULE=off CGO_ENABLED=0 $(GO) build -trimpath fmt io os
+
+test-race: tools component-helper-deps
 	LOOM_MCP_RUN_DOCKER_TESTS=0 \
 	LOOM_MCP_REQUIRE_DOCKER_TESTS=0 \
 	TESTCONTAINERS_RYUK_DISABLED=$(TESTCONTAINERS_RYUK_DISABLED) \
 	$(GO) test -short -race -shuffle=on -timeout=30m `$(GO) list ./... | grep -v '/integration_tests'`
 
-test-coverage: tools
+test-coverage: tools component-helper-deps
 	mkdir -p "$(COVERAGE_DIR)"
 	LOOM_MCP_RUN_DOCKER_TESTS=0 \
 	LOOM_MCP_REQUIRE_DOCKER_TESTS=0 \
