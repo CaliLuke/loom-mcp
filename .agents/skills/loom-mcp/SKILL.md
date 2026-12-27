@@ -1027,7 +1027,7 @@ including during response reads. See `docs/embeddings.md`.
 ## Command Reminders
 
 ```bash
-go install github.com/CaliLuke/loom/cmd/loom@v1.15.0-alpha.2
+go install github.com/CaliLuke/loom/cmd/loom@v1.15.0-alpha.3
 loom version
 loom gen <module-import-path>/design
 loom example <module-import-path>/design
