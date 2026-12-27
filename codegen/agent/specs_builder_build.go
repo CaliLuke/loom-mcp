@@ -12,11 +12,6 @@ import (
 	goaexpr "github.com/CaliLuke/loom/expr"
 )
 
-// buildToolSpecsData builds tool specs metadata for the given agent.
-func buildToolSpecsData(agent *AgentData) (*toolSpecsData, error) {
-	return buildToolSpecsDataFor(agent.Genpkg, agent.Service, agent.Tools)
-}
-
 // buildToolSpecsDataFor builds specs/types/codecs data for the provided tool
 // slice using the owning service as the context for type/import resolution.
 func buildToolSpecsDataFor(genpkg string, svc *service.Data, tools []*ToolData) (*toolSpecsData, error) {

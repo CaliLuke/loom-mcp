@@ -170,7 +170,7 @@ func TestAppendUserToolResults_MatchesReplayProjection(t *testing.T) {
 					ToolCallID:   call.ToolCallID,
 					ToolName:     call.Name,
 					ResultJSON:   rawjson.Message(resultJSON),
-					Preview:      formatResultPreview(tc.tr.Name, tc.tr.Result, tc.tr.Bounds),
+					Preview:      "", // No hint template is registered for this tool.
 					Bounds:       tc.tr.Bounds,
 					ErrorMessage: errorMessage,
 				}, nil),

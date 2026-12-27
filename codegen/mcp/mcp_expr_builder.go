@@ -67,10 +67,8 @@ func (b *mcpExprBuilder) userTypeAttr(name string, builder func() *expr.Attribut
 // BuildRootExpr creates a temporary Goa root expression containing only the
 // internal adapter service used to drive type generation.
 func (b *mcpExprBuilder) BuildRootExpr(mcpService *expr.ServiceExpr) *expr.RootExpr {
-	// Build all MCP types
 	b.buildMCPTypes()
 
-	// Create the root
 	b.root = &expr.RootExpr{
 		Services: []*expr.ServiceExpr{mcpService},
 		Types:    b.CollectUserTypes(),
@@ -92,7 +90,6 @@ func (b *mcpExprBuilder) BuildRootExpr(mcpService *expr.ServiceExpr) *expr.RootE
 		},
 	}
 
-	// Initialize the example generator for the API
 	b.root.API.ExampleGenerator = &expr.ExampleGenerator{
 		Randomizer: expr.NewFakerRandomizer("MCP"),
 	}

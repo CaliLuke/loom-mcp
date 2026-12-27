@@ -7,6 +7,8 @@ import (
 	"io"
 	"sync"
 
+	"github.com/CaliLuke/loom-mcp/v2/internal/modeltext"
+
 	"github.com/openai/openai-go/v3/responses"
 
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/model"
@@ -399,7 +401,7 @@ func (p *openAIChunkProcessor) emitFinalTextIfNeeded(content []model.Message) er
 	if p.sawText {
 		return nil
 	}
-	text := extractAssistantText(content)
+	text := modeltext.AssistantText(content)
 	if text == "" {
 		return nil
 	}

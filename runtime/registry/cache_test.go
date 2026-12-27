@@ -14,7 +14,6 @@ import (
 const refreshedSchemaVersion = "2.0"
 
 // TestMemoryCacheGetSetDelete tests basic cache operations.
-// **Validates: Requirements 8.1**
 //
 //nolint:cyclop // The end-to-end cache CRUD assertions are clearer in one test.
 func TestMemoryCacheGetSetDelete(t *testing.T) {
@@ -76,7 +75,6 @@ func TestMemoryCacheGetSetDelete(t *testing.T) {
 }
 
 // TestMemoryCacheTTLExpiration tests that entries expire after TTL.
-// **Validates: Requirements 8.1, 8.3**
 func TestMemoryCacheTTLExpiration(t *testing.T) {
 	ctx := context.Background()
 	cache := NewMemoryCache()
@@ -141,7 +139,6 @@ func TestMemoryCacheExpiredDeleteDoesNotRemoveRefreshedEntry(t *testing.T) {
 }
 
 // TestMemoryCacheClear tests the Clear method.
-// **Validates: Requirements 8.1**
 func TestMemoryCacheClear(t *testing.T) {
 	ctx := context.Background()
 	cache := NewMemoryCache()
@@ -169,7 +166,6 @@ func TestMemoryCacheClear(t *testing.T) {
 }
 
 // TestMemoryCacheLen tests the Len method.
-// **Validates: Requirements 8.1**
 func TestMemoryCacheLen(t *testing.T) {
 	ctx := context.Background()
 	cache := NewMemoryCache()
@@ -197,7 +193,6 @@ func TestMemoryCacheLen(t *testing.T) {
 }
 
 // TestMemoryCacheOverwrite tests that Set overwrites existing entries.
-// **Validates: Requirements 8.1**
 func TestMemoryCacheOverwrite(t *testing.T) {
 	ctx := context.Background()
 	cache := NewMemoryCache()
@@ -229,7 +224,6 @@ func TestMemoryCacheOverwrite(t *testing.T) {
 }
 
 // TestMemoryCacheConcurrency tests concurrent access to the cache.
-// **Validates: Requirements 8.1**
 func TestMemoryCacheConcurrency(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -272,7 +266,6 @@ func TestMemoryCacheConcurrency(t *testing.T) {
 }
 
 // TestMemoryCacheDeleteNonExistent tests deleting a non-existent key.
-// **Validates: Requirements 8.1**
 func TestMemoryCacheDeleteNonExistent(t *testing.T) {
 	ctx := context.Background()
 	cache := NewMemoryCache()
@@ -285,7 +278,6 @@ func TestMemoryCacheDeleteNonExistent(t *testing.T) {
 }
 
 // TestMemoryCacheBackgroundRefresh tests the background refresh functionality.
-// **Validates: Requirements 8.3**
 func TestMemoryCacheBackgroundRefresh(t *testing.T) {
 	ctx := context.Background()
 
@@ -345,7 +337,6 @@ func TestMemoryCacheBackgroundRefresh(t *testing.T) {
 }
 
 // TestMemoryCacheRefreshCooldown tests that refresh respects cooldown period.
-// **Validates: Requirements 8.3**
 func TestMemoryCacheRefreshCooldown(t *testing.T) {
 	ctx := context.Background()
 
@@ -397,7 +388,6 @@ func TestMemoryCacheRefreshCooldown(t *testing.T) {
 }
 
 // TestMemoryCacheRefreshNotStarted tests that refresh doesn't trigger when not started.
-// **Validates: Requirements 8.3**
 func TestMemoryCacheRefreshNotStarted(t *testing.T) {
 	ctx := context.Background()
 
@@ -537,7 +527,6 @@ func TestMemoryCacheRefreshLifecycleRaceFree(t *testing.T) {
 }
 
 // TestNoopCacheImplementsInterface tests that noopCache implements Cache interface.
-// **Validates: Requirements 8.1**
 func TestNoopCacheImplementsInterface(t *testing.T) {
 	var _ Cache = &noopCache{}
 

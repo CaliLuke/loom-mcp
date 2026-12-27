@@ -15,6 +15,8 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/CaliLuke/loom-mcp/v2/internal/modeltext"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime"
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/document"
@@ -185,7 +187,7 @@ func (c *Client) CountTokens(ctx context.Context, req *model.Request) (model.Tok
 		return model.TokenCount{}, errors.New("bedrock: runtime client does not support count_tokens")
 	}
 	countReq := *req
-	countReq.Messages = messagesWithoutThinking(req.Messages)
+	countReq.Messages = modeltext.WithoutThinking(req.Messages)
 	countReq.Thinking = nil
 	parts, err := c.prepareRequest(ctx, &countReq)
 	if err != nil {
@@ -512,10 +514,6 @@ func (c *Client) streamOptions(thinking thinkingConfig) []func(*bedrockruntime.O
 			smithyhttp.AddHeaderValue("x-amzn-bedrock-beta", "interleaved-thinking-2025-05-14"),
 		),
 	}
-}
-
-func (c *Client) inferenceConfig(modelID string, maxTokens int, temp float32) *brtypes.InferenceConfiguration {
-	return c.inferenceConfigWithContext(context.Background(), modelID, maxTokens, temp)
 }
 
 func (c *Client) inferenceConfigWithContext(ctx context.Context, modelID string, maxTokens int, temp float32) *brtypes.InferenceConfiguration {
@@ -1180,29 +1178,6 @@ func nonNilMessages(msgs []*model.Message) []*model.Message {
 		if msg != nil {
 			out = append(out, msg)
 		}
-	}
-	return out
-}
-
-func messagesWithoutThinking(msgs []*model.Message) []*model.Message {
-	out := make([]*model.Message, 0, len(msgs))
-	for _, msg := range msgs {
-		if msg == nil {
-			continue
-		}
-		parts := make([]model.Part, 0, len(msg.Parts))
-		for _, part := range msg.Parts {
-			if _, ok := part.(model.ThinkingPart); ok {
-				continue
-			}
-			parts = append(parts, part)
-		}
-		if len(parts) == 0 {
-			continue
-		}
-		copied := *msg
-		copied.Parts = parts
-		out = append(out, &copied)
 	}
 	return out
 }

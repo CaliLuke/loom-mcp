@@ -19,7 +19,7 @@ func TestMain(m *testing.M) {
 }
 
 func runFakeGH() int {
-	args := []string{"workflow", "run", "release.yml", "--repo", repository, "--ref", branchMain, "--json"}
+	args := []string{"workflow", "run", "release.yml", "--repo", repository, "--ref", "main", "--json"}
 	if !slices.Equal(os.Args[1:], args) {
 		return 1
 	}
@@ -69,7 +69,6 @@ func TestDispatchTargetsTrustedMainAndExactSource(t *testing.T) {
 	payload, err := dispatchPayload(config)
 	require.NoError(t, err)
 	require.JSONEq(t, `{"mode":"alpha","source":"`+sha+`","alpha":"","version":""}`, string(payload))
-	require.Equal(t, []string{"workflow", "run", "release.yml", "--repo", repository, "--ref", "main", "--json"}, dispatchArgs())
 }
 
 func TestDispatchRejectsInvalidInputsBeforeExecutingGH(t *testing.T) {

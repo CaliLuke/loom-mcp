@@ -95,10 +95,6 @@ func Dispatch(ctx context.Context, config Config) error {
 	return nil
 }
 
-func dispatchArgs() []string {
-	return []string{"workflow", "run", "release.yml", "--repo", repository, "--ref", branchMain, "--json"}
-}
-
 func dispatchPayload(config Config) ([]byte, error) {
 	if config.Mode != modeAlpha && config.Mode != modePromote {
 		return nil, errors.New("mode must be alpha or promote")

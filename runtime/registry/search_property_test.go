@@ -12,10 +12,8 @@ import (
 )
 
 // TestSearchReturnsRequiredFieldsProperty verifies Property 9: Search Returns Required Fields.
-// **Feature: mcp-registry, Property 9: Search Returns Required Fields**
 // *For any* semantic search result, the result SHALL include tool ID, description,
 // schema reference, and relevance score.
-// **Validates: Requirements 4.2**
 func TestSearchReturnsRequiredFieldsProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -76,8 +74,6 @@ func TestSearchReturnsRequiredFieldsProperty(t *testing.T) {
 }
 
 // TestSearchResultsPreserveAllFields verifies that search results preserve all fields.
-// **Feature: mcp-registry, Property 9: Search Returns Required Fields**
-// **Validates: Requirements 4.2**
 func TestSearchResultsPreserveAllFields(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -147,8 +143,6 @@ func TestSearchResultsPreserveAllFields(t *testing.T) {
 
 // TestParseSearchResultsValidatesRequiredFields verifies that ParseSearchResults
 // properly validates required fields.
-// **Feature: mcp-registry, Property 9: Search Returns Required Fields**
-// **Validates: Requirements 4.2**
 func TestParseSearchResultsValidatesRequiredFields(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -193,8 +187,6 @@ func TestParseSearchResultsValidatesRequiredFields(t *testing.T) {
 }
 
 // TestSearchResultsHaveValidRelevanceScores verifies relevance scores are in valid range.
-// **Feature: mcp-registry, Property 9: Search Returns Required Fields**
-// **Validates: Requirements 4.2**
 func TestSearchResultsHaveValidRelevanceScores(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -331,9 +323,7 @@ func genUniqueID(index int) string {
 }
 
 // TestEmptySearchReturnsEmptySetProperty verifies Property 10: Empty Search Returns Empty Set.
-// **Feature: mcp-registry, Property 10: Empty Search Returns Empty Set**
 // *For any* search query with no matches, the runtime SHALL return an empty result set without error.
-// **Validates: Requirements 4.3**
 func TestEmptySearchReturnsEmptySetProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -370,9 +360,7 @@ func TestEmptySearchReturnsEmptySetProperty(t *testing.T) {
 }
 
 // TestEmptySearchWithSearchClientProperty verifies Property 10 using SearchClient.
-// **Feature: mcp-registry, Property 10: Empty Search Returns Empty Set**
 // *For any* search query with no matches, the runtime SHALL return an empty result set without error.
-// **Validates: Requirements 4.3**
 func TestEmptySearchWithSearchClientProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -413,9 +401,7 @@ func TestEmptySearchWithSearchClientProperty(t *testing.T) {
 }
 
 // TestEmptySearchWithNoRegistriesProperty verifies Property 10 when no registries are configured.
-// **Feature: mcp-registry, Property 10: Empty Search Returns Empty Set**
 // *For any* search query when no registries are configured, the runtime SHALL return an empty result set without error.
-// **Validates: Requirements 4.3**
 func TestEmptySearchWithNoRegistriesProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -447,9 +433,7 @@ func TestEmptySearchWithNoRegistriesProperty(t *testing.T) {
 }
 
 // TestEmptySearchWithFiltersProperty verifies Property 10 when filters exclude all results.
-// **Feature: mcp-registry, Property 10: Empty Search Returns Empty Set**
 // *For any* search query where filters exclude all results, the runtime SHALL return an empty result set without error.
-// **Validates: Requirements 4.3**
 func TestEmptySearchWithFiltersProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100

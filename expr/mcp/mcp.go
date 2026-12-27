@@ -31,10 +31,6 @@ const (
 	ToolSearchExactMatchOff = "off"
 )
 
-func urlParse(raw string) (*url.URL, error) {
-	return url.Parse(raw)
-}
-
 type (
 	// IconExpr defines one icon metadata entry exposed through MCP.
 	IconExpr struct {
@@ -560,7 +556,7 @@ func (o *OAuthExpr) EvalName() string {
 }
 
 func validateAuthorizationServer(server string) error {
-	u, err := urlParse(server)
+	u, err := url.Parse(server)
 	if err != nil {
 		return err
 	}
@@ -577,7 +573,7 @@ func validateAuthorizationServer(server string) error {
 }
 
 func validateResourceIdentifier(id string) error {
-	u, err := urlParse(id)
+	u, err := url.Parse(id)
 	if err != nil {
 		return err
 	}

@@ -3,6 +3,8 @@ package runtime
 import (
 	"context"
 
+	"github.com/CaliLuke/loom-mcp/v2/internal/modeltext"
+
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/contextmeasure"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/engine"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/model"
@@ -89,7 +91,7 @@ func (e *summaryExecution) fold(ctx context.Context, previous string, chunk summ
 	if response == nil {
 		return "", &summarize.Rejection{Kind: summaryFailureKind(callErr)}
 	}
-	text := summaryResponseText(response)
+	text := modeltext.SummaryText(response)
 	candidate, validation, err := e.validateResponse(ctx, response, text)
 	e.output.LooseRefs = validation.LooseRefs
 	e.output.Usage = addSummaryUsage(e.output.Usage, response.Usage)

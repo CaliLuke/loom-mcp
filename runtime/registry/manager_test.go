@@ -9,7 +9,6 @@ import (
 )
 
 // TestNewManager tests manager creation with various options.
-// **Validates: Requirements 1.3**
 func TestNewManager(t *testing.T) {
 	t.Run("creates manager with defaults", func(t *testing.T) {
 		m := NewManager()
@@ -43,7 +42,6 @@ func TestNewManager(t *testing.T) {
 }
 
 // TestAddRegistry tests adding registries to the manager.
-// **Validates: Requirements 1.3**
 func TestAddRegistry(t *testing.T) {
 	m := NewManager()
 	client := &mockRegistryClient{}
@@ -72,7 +70,6 @@ func TestAddRegistry(t *testing.T) {
 }
 
 // TestDiscoverToolset tests toolset discovery functionality.
-// **Validates: Requirements 2.1**
 //
 //nolint:cyclop // Table-style subtests are clearer than over-factoring test setup.
 func TestDiscoverToolset(t *testing.T) {
@@ -205,7 +202,6 @@ func TestDiscoverToolset(t *testing.T) {
 }
 
 // TestSearch tests search functionality across registries.
-// **Validates: Requirements 4.1**
 //
 //nolint:cyclop // Table-style subtests are clearer than over-factoring test setup.
 func TestSearch(t *testing.T) {
@@ -329,7 +325,6 @@ func TestSearch(t *testing.T) {
 }
 
 // TestSyncLoop tests the background sync functionality.
-// **Validates: Requirements 2.3, 5.3**
 func TestSyncLoop(t *testing.T) {
 	ctx := context.Background()
 
@@ -457,7 +452,6 @@ func TestSyncLoop(t *testing.T) {
 }
 
 // TestFederationFiltering tests federation include/exclude filtering.
-// **Validates: Requirements 5.1**
 func TestFederationFiltering(t *testing.T) {
 	ctx := context.Background()
 

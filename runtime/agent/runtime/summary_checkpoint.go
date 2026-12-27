@@ -161,11 +161,11 @@ func (r *Runtime) summaryEntries(ctx context.Context, in *SummarizeContextInput,
 		return nil, "", fmt.Errorf("summary cut exceeds index")
 	}
 	if in.From > 1 {
-		if err := validTail(entries, in.From); err != nil {
+		if err := checkpoint.ValidTail(entries, in.From); err != nil {
 			return nil, "", err
 		}
 	}
-	if err := validTail(entries, in.To); err != nil {
+	if err := checkpoint.ValidTail(entries, in.To); err != nil {
 		return nil, "", err
 	}
 	return entries, head, nil

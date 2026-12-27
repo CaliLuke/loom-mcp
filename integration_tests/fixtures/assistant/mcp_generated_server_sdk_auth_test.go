@@ -152,34 +152,6 @@ func authenticatedSessionRequest(t *testing.T, ctx context.Context, endpoint, me
 	return resp
 }
 
-func authenticatedInitializeRequest(t *testing.T, ctx context.Context, endpoint, sessionID, token string) *http.Response {
-	t.Helper()
-
-	payload, err := json.Marshal(map[string]any{
-		"jsonrpc": "2.0",
-		"id":      "init-with-session",
-		"method":  "initialize",
-		"params": map[string]any{
-			"protocolVersion": "2025-11-25",
-			"clientInfo": map[string]any{
-				"name":    "sdk-auth-itest",
-				"version": "1.0.0",
-			},
-		},
-	})
-	require.NoError(t, err)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
-	require.NoError(t, err)
-	req.Header.Set("Accept", "application/json, text/event-stream")
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set(mcpruntime.HeaderKeyProtocolVersion, "2025-11-25")
-	req.Header.Set(mcpruntime.HeaderKeySessionID, sessionID)
-	resp, err := http.DefaultClient.Do(req)
-	require.NoError(t, err)
-	return resp
-}
-
 func initializeProtectedSDKSession(t *testing.T, ctx context.Context, endpoint string, token string) string {
 	t.Helper()
 

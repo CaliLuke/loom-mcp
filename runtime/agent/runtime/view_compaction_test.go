@@ -461,7 +461,7 @@ func TestPrefixHiddenConsumesStructuralResults(t *testing.T) {
 				{Kind: index.Structural, Structural: &index.StructuralEntry{Kind: index.HideBookkeeping}, ToolUseIDs: []string{"consumed", "pending"}},
 				{Kind: index.Structural, Structural: &index.StructuralEntry{Kind: kind}, ToolUseIDs: []string{"consumed"}},
 			}
-			assert.Equal(t, map[string]bool{"pending": true}, prefixHidden(entries))
+			assert.Equal(t, map[string]bool{"pending": true}, checkpoint.PrefixHidden(entries))
 		})
 	}
 }

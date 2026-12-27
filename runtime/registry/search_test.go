@@ -12,7 +12,6 @@ const (
 )
 
 // TestParseSearchResults tests the ParseSearchResults helper function.
-// **Validates: Requirements 4.2**
 func TestParseSearchResults(t *testing.T) {
 	t.Run("uses name when ID is missing", func(t *testing.T) {
 		results := []*SearchResult{
@@ -112,7 +111,6 @@ func TestParseSearchResults(t *testing.T) {
 }
 
 // TestComputeKeywordRelevance tests the keyword relevance scoring function.
-// **Validates: Requirements 4.4**
 func TestComputeKeywordRelevance(t *testing.T) {
 	t.Run("returns zero for empty query", func(t *testing.T) {
 		result := &SearchResult{Name: "test", Description: "test description"}
@@ -205,7 +203,6 @@ func TestComputeKeywordRelevance(t *testing.T) {
 }
 
 // TestEnhanceResultsWithRelevance tests the relevance enhancement function.
-// **Validates: Requirements 4.4**
 func TestEnhanceResultsWithRelevance(t *testing.T) {
 	t.Run("adds relevance scores to results without scores", func(t *testing.T) {
 		results := []*SearchResult{
@@ -246,7 +243,6 @@ func TestEnhanceResultsWithRelevance(t *testing.T) {
 }
 
 // TestSearchClientKeywordFallback tests the keyword fallback behavior.
-// **Validates: Requirements 4.4**
 func TestSearchClientKeywordFallback(t *testing.T) {
 	ctx := context.Background()
 
@@ -416,7 +412,6 @@ func TestSearchClientKeywordFallback(t *testing.T) {
 }
 
 // TestSearchClientFiltering tests the search result filtering.
-// **Validates: Requirements 4.1, 4.2**
 func TestSearchClientFiltering(t *testing.T) {
 	ctx := context.Background()
 
@@ -595,7 +590,6 @@ func TestSortAndLimitSearchResultsDeterministicTies(t *testing.T) {
 }
 
 // TestSearchClientMultipleRegistries tests search across multiple registries.
-// **Validates: Requirements 4.1**
 func TestSearchClientMultipleRegistries(t *testing.T) {
 	ctx := context.Background()
 

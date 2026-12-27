@@ -75,7 +75,7 @@ func (r *Runtime) RunOneShot(ctx context.Context, input OneShotRunInput, execute
 	if err := r.publishHookErr(ctx, hooks.NewRunStartedEvent(input.RunID, input.AgentID, runCtx, input), input.TurnID); err != nil {
 		return err
 	}
-	execCtx := withPromptRenderHookContext(ctx, PromptRenderHookContext{
+	execCtx := WithPromptRenderHookContext(ctx, PromptRenderHookContext{
 		RunID:     input.RunID,
 		AgentID:   input.AgentID,
 		SessionID: "",

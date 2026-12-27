@@ -2,7 +2,6 @@ package runtime
 
 import (
 	"context"
-	"encoding/json/v2"
 	"fmt"
 	"strings"
 
@@ -88,10 +87,10 @@ func NewMemoryToolsetRegistration(cfg MemoryToolsetConfig) ToolsetRegistration {
 	}
 	specs := make([]tools.ToolSpec, 0, 2)
 	if memoryToolsetCanLoadMemory(cfg) {
-		specs = append(specs, memoryToolSpec(name, memoryToolLoad, "Load bounded memory events for the current run or indexed memory."))
+		specs = append(specs, builtinToolSpec(name, memoryToolLoad, "Load bounded memory events for the current run or indexed memory."))
 	}
 	if memorySourcesAllow(cfg.Sources, memory.ToolSourceLongTerm) && cfg.Service != nil {
-		specs = append(specs, memoryToolSpec(name, memoryToolSearch, "Search bounded long-term memory entries."))
+		specs = append(specs, builtinToolSpec(name, memoryToolSearch, "Search bounded long-term memory entries."))
 	}
 	return ToolsetRegistration{
 		Name:        name,
@@ -110,13 +109,13 @@ func executeMemoryTool(ctx context.Context, cfg MemoryToolsetConfig, call *plann
 	switch call.Name.Tool() {
 	case memoryToolLoad:
 		var payload loadMemoryPayload
-		if err := decodeMemoryPayload(call, &payload); err != nil {
+		if err := decodeBuiltinPayload(call, &payload); err != nil {
 			return nil, err
 		}
 		return executeLoadMemory(ctx, cfg, call, payload)
 	case memoryToolSearch:
 		var payload searchMemoryPayload
-		if err := decodeMemoryPayload(call, &payload); err != nil {
+		if err := decodeBuiltinPayload(call, &payload); err != nil {
 			return nil, err
 		}
 		return executeSearchMemory(ctx, cfg, call, payload)
@@ -218,7 +217,7 @@ func executeSearchMemory(ctx context.Context, cfg MemoryToolsetConfig, call *pla
 	if err := scoped.validateScope(); err != nil {
 		return unsupportedMemorySource(call, err.Error()), nil
 	}
-	result, err := scoped.Search(ctx, queryText, searchMemoryLabels(payload.Labels), memoryResultLimit(payload.Limit, cfg.MaxResults))
+	result, err := scoped.Search(ctx, queryText, stripMemoryScopeLabels(payload.Labels), memoryResultLimit(payload.Limit, cfg.MaxResults))
 	if err != nil {
 		return nil, err
 	}
@@ -269,24 +268,6 @@ func unsupportedMemorySource(call *planner.ToolRequest, message string) *ToolExe
 
 func memoryResultLimit(requested, configured int) int {
 	return toolsetLimit(requested, configured, DefaultMemoryToolResultLimit)
-}
-
-func decodeMemoryPayload(call *planner.ToolRequest, out any) error {
-	if len(call.Payload) == 0 {
-		return nil
-	}
-	return json.Unmarshal(call.Payload.RawMessage(), out)
-}
-
-func memoryToolSpec(toolset, tool, description string) tools.ToolSpec {
-	id := tools.Ident(toolset + "." + tool)
-	return tools.ToolSpec{
-		Name:        id,
-		Toolset:     toolset,
-		Description: description,
-		Payload:     tools.TypeSpec{Codec: tools.AnyJSONCodec},
-		Result:      tools.TypeSpec{Codec: tools.AnyJSONCodec},
-	}
 }
 
 func memorySourcesAllow(sources []memory.ToolSource, source memory.ToolSource) bool {
@@ -348,10 +329,6 @@ func stripMemoryScopeLabels(labels map[string]string) map[string]string {
 		return nil
 	}
 	return out
-}
-
-func searchMemoryLabels(labels map[string]string) map[string]string {
-	return stripMemoryScopeLabels(labels)
 }
 
 func modelMemoryHits(hits []memory.SearchHit) []searchMemoryHit {

@@ -700,6 +700,8 @@ including during response reads. See `docs/embeddings.md`.
   long-term memory intentionally with `FromMemory(MemoryLongTerm(), ...)` and
   `PreloadLongTermMemory(...)`; do not overload transcript preload or
   `load_memory` with extracted facts.
+  In-memory label filters require key presence even for empty values. Preserve
+  deterministic event encoding for idempotent re-ingestion at the same ordinal.
 - Local skills use the Agent Skills `SKILL.md` format for both
   `SkillDirectory` and `FromSkills`: required `name` (equal to the directory
   name) and `description`, optional `license`, `compatibility`, `metadata`,

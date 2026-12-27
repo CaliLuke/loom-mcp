@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	codegen "github.com/CaliLuke/loom-mcp/v2/codegen/agent"
+	"github.com/CaliLuke/loom-mcp/v2/codegen/testhelpers"
 	. "github.com/CaliLuke/loom-mcp/v2/dsl"
 	agentsExpr "github.com/CaliLuke/loom-mcp/v2/expr/agent"
 	goadsl "github.com/CaliLuke/loom/dsl"
@@ -14,13 +15,7 @@ import (
 
 // Local types: service "alpha" with inline payload/result.
 func TestMethodTypeRefs_LocalTypes(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("alpha", func() {})
@@ -79,13 +74,7 @@ func TestMethodTypeRefs_LocalTypes(t *testing.T) {
 
 // Custom package types: service "bravo" with Doc user type in custom package.
 func TestMethodTypeRefs_CustomPackage(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("bravo", func() {})

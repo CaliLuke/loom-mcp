@@ -2,7 +2,6 @@ package codegen_test
 
 import (
 	"encoding/json/v2"
-	"path/filepath"
 	"testing"
 
 	codegen "github.com/CaliLuke/loom-mcp/v2/codegen/agent"
@@ -19,14 +18,7 @@ import (
 // verifies that bounded tools keep authored result Go types semantic while the
 // generated model-facing JSON schema gains the canonical bounded fields.
 func TestBoundedResultProjectsBoundsIntoResultSchemaWithoutMutatingResultType(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("bounded_result_test", func() {})
@@ -57,27 +49,11 @@ func TestBoundedResultProjectsBoundsIntoResultSchemaWithoutMutatingResultType(t 
 	files, err := codegen.Generate("example.com/bounded_result", []eval.Root{goaexpr.Root, agentsExpr.Root}, nil)
 	require.NoError(t, err)
 
-	var toolTypes string
-	expectedPath := filepath.ToSlash("gen/svc/toolsets/tools/types.go")
-	for _, f := range files {
-		if filepath.ToSlash(f.Path) == expectedPath {
-			toolTypes = testhelpers.FileContent(t, files, expectedPath)
-			break
-		}
-	}
-	require.NotEmpty(t, toolTypes, "expected generated types.go at %s", expectedPath)
+	toolTypes := testhelpers.FileContent(t, files, "gen/svc/toolsets/tools/types.go")
 	require.NotContains(t, toolTypes, "Returned int")
 	require.NotContains(t, toolTypes, "Truncated bool")
 
-	var schemas string
-	schemasPath := filepath.ToSlash("gen/svc/agents/agent/specs/tool_schemas.json")
-	for _, f := range files {
-		if filepath.ToSlash(f.Path) == schemasPath {
-			schemas = testhelpers.FileContent(t, files, schemasPath)
-			break
-		}
-	}
-	require.NotEmpty(t, schemas, "expected generated tool_schemas.json at %s", schemasPath)
+	schemas := testhelpers.FileContent(t, files, "gen/svc/agents/agent/specs/tool_schemas.json")
 
 	var doc struct {
 		Tools []struct {
@@ -107,14 +83,7 @@ func TestBoundedResultProjectsBoundsIntoResultSchemaWithoutMutatingResultType(t 
 // TestBoundedResultGeneratesBoundsSpec verifies that the generated tool specs
 // surface boundedness as a first-class out-of-band contract.
 func TestBoundedResultGeneratesBoundsSpec(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("bounded_result_spec_test", func() {})
@@ -145,15 +114,7 @@ func TestBoundedResultGeneratesBoundsSpec(t *testing.T) {
 	files, err := codegen.Generate("example.com/bounded_result", []eval.Root{goaexpr.Root, agentsExpr.Root}, nil)
 	require.NoError(t, err)
 
-	var specs string
-	expectedPath := filepath.ToSlash("gen/svc/toolsets/tools/specs.go")
-	for _, f := range files {
-		if filepath.ToSlash(f.Path) == expectedPath {
-			specs = testhelpers.FileContent(t, files, expectedPath)
-			break
-		}
-	}
-	require.NotEmpty(t, specs, "expected generated specs.go at %s", expectedPath)
+	specs := testhelpers.FileContent(t, files, "gen/svc/toolsets/tools/specs.go")
 	require.Contains(t, specs, "Bounds: &tools.BoundsSpec{")
 	require.Contains(t, specs, "Paging: &tools.PagingSpec{")
 	require.NotContains(t, specs, "BoundedResult: true")
@@ -163,14 +124,7 @@ func TestBoundedResultGeneratesBoundsSpec(t *testing.T) {
 // method-backed tools fail DSL validation when required canonical bounds fields
 // are present but optional on the bound method result.
 func TestBoundedResultRequiresRequiredReturnedAndTruncated(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("bounded_result_required_fields_test", func() {})
@@ -215,14 +169,7 @@ func TestBoundedResultRequiresRequiredReturnedAndTruncated(t *testing.T) {
 // tools fail DSL validation when the bound method result omits the configured
 // next-cursor field.
 func TestBoundedResultRequiresMethodNextCursor(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("bounded_result_next_cursor_test", func() {})
@@ -270,14 +217,7 @@ func TestBoundedResultRequiresMethodNextCursor(t *testing.T) {
 // TestBoundedResultRequiresOptionalMethodNextCursor verifies that cursor-paged
 // bounded tools reject bound method results that make the next cursor required.
 func TestBoundedResultRequiresOptionalMethodNextCursor(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("bounded_result_optional_next_cursor_test", func() {})
@@ -327,14 +267,7 @@ func TestBoundedResultRequiresOptionalMethodNextCursor(t *testing.T) {
 // bounded tools reject bound method results that make optional canonical bounds
 // fields required.
 func TestBoundedResultRequiresOptionalMethodTotalAndRefinementHint(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("bounded_result_optional_method_fields_test", func() {})
@@ -381,14 +314,7 @@ func TestBoundedResultRequiresOptionalMethodTotalAndRefinementHint(t *testing.T)
 // tool-facing result shapes stay semantic and do not redefine canonical bounded
 // fields owned by BoundedResult().
 func TestBoundedResultRejectsCanonicalToolReturnFields(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("bounded_result_tool_return_shape_test", func() {})

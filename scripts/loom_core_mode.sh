@@ -7,6 +7,7 @@ FIXTURE_DIR="${ROOT_DIR}/integration_tests/fixtures/assistant"
 AGENT_FIXTURE_DIR="${ROOT_DIR}/integration_tests/fixtures/agent_features"
 CONSUMER_DIR="${ROOT_DIR}/integration_tests/fixtures/sdkbridge_consumer"
 QUICKSTART_DIR="${ROOT_DIR}/quickstart"
+MODULE_DIRS=("${ROOT_DIR}" "${FIXTURE_DIR}" "${AGENT_FIXTURE_DIR}" "${CONSUMER_DIR}" "${QUICKSTART_DIR}")
 REMOTE_VERSION="v1.15.0-alpha.2"
 # Default to the loom checkout that lives as a peer of this repo (loom-mono
 # layout); override with LOOM_DIR when the checkout is elsewhere.
@@ -37,79 +38,40 @@ Environment:
 EOF
 }
 
-set_local() {
-  if [[ ! -f "${LOCAL_LOOM_DIR}/go.mod" ]]; then
-    echo "local Loom checkout not found at ${LOCAL_LOOM_DIR}" >&2
-    exit 1
+switch_modules() {
+  local mode="$1" directory
+  if [[ "${mode}" == local ]]; then
+    if [[ ! -f "${LOCAL_LOOM_DIR}/go.mod" ]]; then
+      echo "local Loom checkout not found at ${LOCAL_LOOM_DIR}" >&2
+      exit 1
+    fi
+    LOCAL_LOOM_DIR="$(cd "${LOCAL_LOOM_DIR}" && pwd -P)"
   fi
-  LOCAL_LOOM_DIR="$(cd "${LOCAL_LOOM_DIR}" && pwd -P)"
-  (
-    cd "${ROOT_DIR}"
-    go mod edit -replace=github.com/CaliLuke/loom="${LOCAL_LOOM_DIR}"
-    go mod tidy
-  )
 
-  (
-    cd "${FIXTURE_DIR}"
-    go mod edit -replace=github.com/CaliLuke/loom="${LOCAL_LOOM_DIR}"
-    go mod tidy
-  )
-  (
-    cd "${AGENT_FIXTURE_DIR}"
-    go mod edit -replace=github.com/CaliLuke/loom="${LOCAL_LOOM_DIR}"
-    GOWORK=off go mod tidy
-  )
-  (
-    cd "${CONSUMER_DIR}"
-    go mod edit -replace=github.com/CaliLuke/loom="${LOCAL_LOOM_DIR}"
-    GOWORK=off go mod tidy
-  )
+  for directory in "${MODULE_DIRS[@]}"; do
+    (
+      cd "${directory}"
+      if [[ "${mode}" == local ]]; then
+        go mod edit -replace=github.com/CaliLuke/loom="${LOCAL_LOOM_DIR}"
+      else
+        go mod edit -dropreplace=github.com/CaliLuke/loom || true
+      fi
 
-  (
-    cd "${QUICKSTART_DIR}"
-    go mod edit -replace=github.com/CaliLuke/loom="${LOCAL_LOOM_DIR}"
-    GOWORK=off go mod tidy
-  )
+      # Only root and the assistant fixture resolve dependencies in the workspace.
+      if [[ "${directory}" != "${ROOT_DIR}" && "${directory}" != "${FIXTURE_DIR}" ]]; then
+        export GOWORK=off
+      fi
+      if [[ "${mode}" == remote ]]; then
+        go get github.com/CaliLuke/loom@"${REMOTE_VERSION}"
+      fi
+      go mod tidy
+    )
+  done
   sync_quickstart_generator_dependencies
   bash "${ROOT_DIR}/scripts/record_go_work_sum.sh"
-}
-
-set_remote() {
-  (
-    cd "${ROOT_DIR}"
-    go mod edit -dropreplace=github.com/CaliLuke/loom || true
-    go get github.com/CaliLuke/loom@"${REMOTE_VERSION}"
-    go mod tidy
-  )
-
-  (
-    cd "${FIXTURE_DIR}"
-    go mod edit -dropreplace=github.com/CaliLuke/loom || true
-    go get github.com/CaliLuke/loom@"${REMOTE_VERSION}"
-    go mod tidy
-  )
-  (
-    cd "${AGENT_FIXTURE_DIR}"
-    go mod edit -dropreplace=github.com/CaliLuke/loom || true
-    GOWORK=off go get github.com/CaliLuke/loom@"${REMOTE_VERSION}"
-    GOWORK=off go mod tidy
-  )
-  (
-    cd "${CONSUMER_DIR}"
-    go mod edit -dropreplace=github.com/CaliLuke/loom || true
-    GOWORK=off go get github.com/CaliLuke/loom@"${REMOTE_VERSION}"
-    GOWORK=off go mod tidy
-  )
-
-  (
-    cd "${QUICKSTART_DIR}"
-    go mod edit -dropreplace=github.com/CaliLuke/loom || true
-    GOWORK=off go get github.com/CaliLuke/loom@"${REMOTE_VERSION}"
-    GOWORK=off go mod tidy
-  )
-  sync_quickstart_generator_dependencies
-  bash "${ROOT_DIR}/scripts/record_go_work_sum.sh"
-  verify_remote_modules
+  if [[ "${mode}" == remote ]]; then
+    verify_remote_modules
+  fi
 }
 
 module_selection() {
@@ -138,7 +100,7 @@ show_module_status() {
 
 verify_remote_modules() {
   local directory
-  for directory in "${ROOT_DIR}" "${FIXTURE_DIR}" "${AGENT_FIXTURE_DIR}" "${CONSUMER_DIR}" "${QUICKSTART_DIR}"; do
+  for directory in "${MODULE_DIRS[@]}"; do
     local selection
     selection="$(module_selection "${directory}")"
     if [[ "${selection}" != "remote ${REMOTE_VERSION}" ]]; then
@@ -167,11 +129,8 @@ main() {
   fi
 
   case "$1" in
-    local)
-      set_local
-      ;;
-    remote)
-      set_remote
+    local|remote)
+      switch_modules "$1"
       ;;
     status)
       show_status

@@ -16,12 +16,7 @@ type signalByIDEngine struct {
 	err error
 }
 
-func (e *signalByIDEngine) SignalByID(ctx context.Context, workflowID, runID, name string, payload any) error {
-	_ = ctx
-	_ = workflowID
-	_ = runID
-	_ = name
-	_ = payload
+func (e *signalByIDEngine) SignalByID(context.Context, string, string, string, any) error {
 	return e.err
 }
 

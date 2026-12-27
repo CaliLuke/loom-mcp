@@ -195,3 +195,49 @@ func TestServiceRejectsInvalidScopes(t *testing.T) {
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "namespace is required")
 }
+
+func TestIngestRunStableSourceIdentity(t *testing.T) {
+	s := NewService()
+	scope := memory.Scope{Namespace: "test", Visibility: memory.VisibilityShared}
+	event := memory.NewEvent(time.Unix(12, 0), memory.UserMessageData{Message: "one"}, map[string]string{
+		"a": "1", "b": "2", "c": "3", "d": "4", "e": "5", "f": "6", "g": "7", "h": "8",
+	})
+	input := memory.IngestRunInput{Scope: scope, AgentID: "agent", RunID: "run", Events: []memory.Event{event}}
+	first, err := s.IngestRun(t.Context(), input)
+	require.NoError(t, err)
+	require.Len(t, first.Entries, 1)
+	for range 16 {
+		result, err := s.IngestRun(t.Context(), input)
+		require.NoError(t, err)
+		require.Equal(t, first, result)
+	}
+	input.Events[0].Labels["a"] = "changed"
+	changed, err := s.IngestRun(t.Context(), input)
+	require.NoError(t, err)
+	require.NotEqual(t, first.Entries[0].ID, changed.Entries[0].ID)
+	input.Events[0].Timestamp = time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)
+	_, err = s.IngestRun(t.Context(), input)
+	require.Error(t, err)
+	result, err := s.Search(t.Context(), memory.SearchQuery{Scope: scope})
+	require.NoError(t, err)
+	require.Len(t, result.Hits, 2)
+}
+
+func TestEmptyLabelRequiresPresence(t *testing.T) {
+	s := NewService()
+	scope := memory.Scope{Namespace: "test", Visibility: memory.VisibilityShared}
+	filter := map[string]string{"tag": ""}
+	cases := []map[string]string{nil, filter, {"tag": "other"}}
+	events := make([]memory.Event, 0, len(cases))
+	for i, labels := range cases {
+		events = append(events, memory.NewEvent(time.Unix(int64(i), 0), memory.UserMessageData{Message: "text"}, labels))
+		_, err := s.PutEntry(t.Context(), memory.PutEntryInput{Scope: scope, Content: "text", Labels: labels})
+		require.NoError(t, err)
+	}
+	hits, err := s.Search(t.Context(), memory.SearchQuery{Scope: scope, Labels: filter})
+	require.NoError(t, err)
+	require.Len(t, hits.Hits, 1)
+	require.Equal(t, filter, hits.Hits[0].Entry.Labels)
+	result := memory.QueryEvents(events, memory.Query{Labels: filter})
+	require.Equal(t, events[1:2], result.Events)
+}

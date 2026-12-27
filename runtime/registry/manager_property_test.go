@@ -12,10 +12,8 @@ import (
 )
 
 // TestRegistryCatalogMergePreservesToolsProperty verifies Property 2: Registry Catalog Merge Preserves Tools.
-// **Feature: mcp-registry, Property 2: Registry Catalog Merge Preserves Tools**
 // *For any* set of registry sources with non-conflicting tool names, merging their
 // catalogs SHALL include all tools from all sources.
-// **Validates: Requirements 1.3**
 func TestRegistryCatalogMergePreservesToolsProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -85,8 +83,6 @@ func TestRegistryCatalogMergePreservesToolsProperty(t *testing.T) {
 }
 
 // TestMergedCatalogPreservesOrigin verifies that merged results preserve their origin registry.
-// **Feature: mcp-registry, Property 2: Registry Catalog Merge Preserves Tools**
-// **Validates: Requirements 1.3**
 func TestMergedCatalogPreservesOrigin(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -141,8 +137,6 @@ func TestMergedCatalogPreservesOrigin(t *testing.T) {
 }
 
 // TestMergedCatalogPreservesAllFields verifies that merged results preserve all fields.
-// **Feature: mcp-registry, Property 2: Registry Catalog Merge Preserves Tools**
-// **Validates: Requirements 1.3**
 func TestMergedCatalogPreservesAllFields(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -214,8 +208,6 @@ func TestMergedCatalogPreservesAllFields(t *testing.T) {
 }
 
 // TestEmptyRegistriesReturnEmptyResults verifies that empty registries return empty results.
-// **Feature: mcp-registry, Property 2: Registry Catalog Merge Preserves Tools**
-// **Validates: Requirements 1.3**
 func TestEmptyRegistriesReturnEmptyResults(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100

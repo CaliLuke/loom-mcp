@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/CaliLuke/loom-mcp/v2/internal/modeltext"
+
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/callrecord"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/engine"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/hooks"
@@ -121,7 +123,7 @@ func TestSummarizeActivityRejectedResponseRecorded(t *testing.T) {
 			require.NoError(t, err)
 			var response model.Response
 			require.NoError(t, json.Unmarshal(data, &response))
-			assert.Equal(t, summaryResponseText(client.response), summaryResponseText(&response))
+			assert.Equal(t, modeltext.SummaryText(client.response), modeltext.SummaryText(&response))
 			assert.Equal(t, client.response.OutputLimited, response.OutputLimited)
 			assert.Equal(t, client.response.Usage, response.Usage)
 			assert.Equal(t, client.response.StopReason, response.StopReason)

@@ -44,7 +44,7 @@ func (c *runViewCache) renderView(ctx context.Context, store runstore.Store, sco
 		return nil, nil, fmt.Errorf("checkpoint requires a tail cut point")
 	}
 	if from > 1 {
-		if err := validTail(c.entries, from); err != nil {
+		if err := checkpoint.ValidTail(c.entries, from); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -159,7 +159,7 @@ func (c *runViewCache) renderTail(ctx context.Context, source index.Source, view
 		if err != nil {
 			return err
 		}
-		messages, err := index.RenderTail(ctx, tail, source, prefixHidden(prefix), cleared)
+		messages, err := index.RenderTail(ctx, tail, source, checkpoint.PrefixHidden(prefix), cleared)
 		if err != nil {
 			return err
 		}

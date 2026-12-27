@@ -1342,7 +1342,7 @@ func emitToolStreamBridges(stmt *jen.Statement, data *AdapterData) {
 		}
 
 		typeName := streamBridgeTypeName(tool)
-		eventType := rawExpr(tool.StreamEventType)
+		eventType := jen.Op(tool.StreamEventType)
 
 		stmt.Type().Id(typeName).Struct(
 			jen.Id("out").Id("toolCallStream"),
@@ -1724,5 +1724,5 @@ func projectedServiceCallFunc(projected *ProjectedToolAdapter) jen.Code {
 	return jen.Func().
 		Params(jen.Id("ctx").Qual("context", "Context"), jen.Id("args").Any()).
 		Params(jen.Any(), jen.Error()).
-		Block(jen.Return(call.Call(jen.Id("ctx"), jen.Id("args").Assert(rawExpr(projected.MethodPayloadType)))))
+		Block(jen.Return(call.Call(jen.Id("ctx"), jen.Id("args").Assert(jen.Op(projected.MethodPayloadType)))))
 }

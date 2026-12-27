@@ -15,10 +15,8 @@ import (
 )
 
 // TestCacheFallbackOnUnavailabilityProperty verifies Property 3: Cache Fallback on Unavailability.
-// **Feature: mcp-registry, Property 3: Cache Fallback on Unavailability**
 // *For any* registry that becomes unavailable after successful initial fetch, the runtime
 // SHALL return cached data for subsequent requests until TTL expires.
-// **Validates: Requirements 1.4, 8.2**
 func TestCacheFallbackOnUnavailabilityProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -92,8 +90,6 @@ func TestCacheFallbackOnUnavailabilityProperty(t *testing.T) {
 }
 
 // TestCacheFallbackPreservesAllFieldsProperty verifies that cache fallback preserves all schema fields.
-// **Feature: mcp-registry, Property 3: Cache Fallback on Unavailability**
-// **Validates: Requirements 1.4, 8.2**
 //
 //nolint:cyclop // Property assertions stay readable when the preserved-field checks remain together.
 func TestCacheFallbackPreservesAllFieldsProperty(t *testing.T) {
@@ -164,8 +160,6 @@ func TestCacheFallbackPreservesAllFieldsProperty(t *testing.T) {
 }
 
 // TestCacheExpirationAfterTTLProperty verifies that cache expires after TTL.
-// **Feature: mcp-registry, Property 3: Cache Fallback on Unavailability**
-// **Validates: Requirements 1.4, 8.2**
 func TestCacheExpirationAfterTTLProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -231,8 +225,6 @@ func TestCacheExpirationAfterTTLProperty(t *testing.T) {
 }
 
 // TestMultipleFallbackRequestsProperty verifies multiple requests use cache when unavailable.
-// **Feature: mcp-registry, Property 3: Cache Fallback on Unavailability**
-// **Validates: Requirements 1.4, 8.2**
 func TestMultipleFallbackRequestsProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100

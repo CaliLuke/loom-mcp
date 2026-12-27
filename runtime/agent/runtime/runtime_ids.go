@@ -37,11 +37,6 @@ func WithPromptRenderHookContext(ctx context.Context, meta PromptRenderHookConte
 	return context.WithValue(ctx, promptRenderHookContextKey{}, meta)
 }
 
-// withPromptRenderHookContext returns a context stamped with runtime run metadata used by onPromptRendered.
-func withPromptRenderHookContext(ctx context.Context, meta PromptRenderHookContext) context.Context {
-	return WithPromptRenderHookContext(ctx, meta)
-}
-
 // promptRenderHookContextFromContext extracts prompt-render hook metadata.
 func promptRenderHookContextFromContext(ctx context.Context) (PromptRenderHookContext, bool) {
 	if ctx == nil {

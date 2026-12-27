@@ -15,7 +15,7 @@ func resultSchema(op Operation) schema {
 	case ValidateOperation:
 		return object(schema{"valid": schema{jsonConst: true}}, "valid")
 	case FreezeOperation:
-		return object(schema{jsonCandidate: hexadecimal(64), "manifest": manifestSchema()}, jsonCandidate, "manifest")
+		return object(schema{jsonCandidate: hexadecimal(64), "manifest": candidateManifestSchema()}, jsonCandidate, "manifest")
 	case SubmitOperation, StatusOperation, CancelOperation:
 		return object(schema{"id": nonempty(), jsonState: enumeration("queued", "running", "cancel_requested", "succeeded", "failed", "canceled", "interrupted"), "evidence_available": schema{jsonType: jsonBoolean}, "failure": errorSchema()}, "id", jsonState, "evidence_available")
 	case ListEvidenceOperation:
@@ -33,9 +33,6 @@ func componentRefSchema() schema {
 }
 func bindingSchema() schema {
 	return object(schema{"id": text(), jsonVersion: text()}, "id", jsonVersion)
-}
-func manifestSchema() schema {
-	return candidateManifestSchema()
 }
 func discoverySchema() schema {
 	slot := object(schema{jsonName: text(), "activation": enumeration("always_on", "on_demand", "child_context", "inline"), "operations": array(enumeration("put", "delete")), "media_types": array(text()), jsonMaxBytes: integer(1), "max_components": integer(1), "binding": bindingSchema(), "capabilities": array(text())}, jsonName, "activation", "operations", "media_types", jsonMaxBytes, "max_components", "binding")

@@ -2,7 +2,6 @@ package runtime
 
 import (
 	"context"
-	"encoding/json/v2"
 	"fmt"
 	"strings"
 
@@ -70,8 +69,8 @@ func NewArtifactToolsetRegistration(cfg ArtifactToolsetConfig) ToolsetRegistrati
 	var specs []tools.ToolSpec
 	if cfg.Store != nil {
 		specs = []tools.ToolSpec{
-			artifactToolSpec(name, artifactToolList, "List persisted artifacts for the current run."),
-			artifactToolSpec(name, artifactToolLoad, "Load bounded content from a persisted artifact."),
+			builtinToolSpec(name, artifactToolList, "List persisted artifacts for the current run."),
+			builtinToolSpec(name, artifactToolLoad, "Load bounded content from a persisted artifact."),
 		}
 	}
 	return ToolsetRegistration{
@@ -94,13 +93,13 @@ func executeArtifactTool(ctx context.Context, cfg ArtifactToolsetConfig, call *p
 	switch call.Name.Tool() {
 	case artifactToolList:
 		var payload artifactListPayload
-		if err := decodeArtifactPayload(call, &payload); err != nil {
+		if err := decodeBuiltinPayload(call, &payload); err != nil {
 			return nil, err
 		}
 		return executeListArtifacts(ctx, cfg, call, payload)
 	case artifactToolLoad:
 		var payload artifactLoadPayload
-		if err := decodeArtifactPayload(call, &payload); err != nil {
+		if err := decodeBuiltinPayload(call, &payload); err != nil {
 			return nil, err
 		}
 		return executeLoadArtifact(ctx, cfg, call, payload)
@@ -189,22 +188,4 @@ func toolsetLimit(requested, configured, defaultLimit int) int {
 		return ceiling
 	}
 	return requested
-}
-
-func decodeArtifactPayload(call *planner.ToolRequest, out any) error {
-	if len(call.Payload) == 0 {
-		return nil
-	}
-	return json.Unmarshal(call.Payload.RawMessage(), out)
-}
-
-func artifactToolSpec(toolset, tool, description string) tools.ToolSpec {
-	id := tools.Ident(toolset + "." + tool)
-	return tools.ToolSpec{
-		Name:        id,
-		Toolset:     toolset,
-		Description: description,
-		Payload:     tools.TypeSpec{Codec: tools.AnyJSONCodec},
-		Result:      tools.TypeSpec{Codec: tools.AnyJSONCodec},
-	}
 }

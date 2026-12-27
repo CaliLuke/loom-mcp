@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	codegen "github.com/CaliLuke/loom-mcp/v2/codegen/agent"
+	"github.com/CaliLuke/loom-mcp/v2/codegen/testhelpers"
 	. "github.com/CaliLuke/loom-mcp/v2/dsl"
 	agentsExpr "github.com/CaliLuke/loom-mcp/v2/expr/agent"
 	. "github.com/CaliLuke/loom/dsl"
@@ -14,13 +15,7 @@ import (
 
 // Ensures external MCP toolsets are materialized as self-contained types (no aliases).
 func TestExternalMCPToolset_SelfContainedTypes(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		API("svc", func() {})

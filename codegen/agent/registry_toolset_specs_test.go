@@ -16,17 +16,8 @@ import (
 
 // TestRegistryToolsetSpecsStructure verifies that registry-backed toolsets
 // generate specs files with the same structure as local toolsets.
-// **Feature: mcp-registry, Property 11: Provider-Agnostic Specs Generation**
-// **Validates: Requirements 11.1**
 func TestRegistryToolsetSpecsStructure(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("registry_test", func() {})
@@ -52,15 +43,7 @@ func TestRegistryToolsetSpecsStructure(t *testing.T) {
 	files, err := codegen.Generate("example.com/registry", []eval.Root{goaexpr.Root, agentsExpr.Root}, nil)
 	require.NoError(t, err)
 
-	var specsContent string
-	expectedPath := filepath.ToSlash("gen/registry_test/toolsets/data_tools/specs.go")
-	for _, f := range files {
-		if filepath.ToSlash(f.Path) == expectedPath {
-			specsContent = testhelpers.FileContent(t, files, expectedPath)
-			break
-		}
-	}
-	require.NotEmpty(t, specsContent, "expected generated specs.go at %s", expectedPath)
+	specsContent := testhelpers.FileContent(t, files, "gen/registry_test/toolsets/data_tools/specs.go")
 	require.NotContains(t, specsContent, "tools.TypedTool")
 	for _, file := range files {
 		require.NotEqual(t, "gen/registry_test/toolsets/data_tools/codecs.go", filepath.ToSlash(file.Path))
@@ -93,14 +76,7 @@ func TestRegistryToolsetSpecsStructure(t *testing.T) {
 
 // TestRegistryToolsetSpecsMetadata verifies registry metadata is embedded.
 func TestRegistryToolsetSpecsMetadata(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("meta_test", func() {})
@@ -126,15 +102,7 @@ func TestRegistryToolsetSpecsMetadata(t *testing.T) {
 	files, err := codegen.Generate("example.com/meta", []eval.Root{goaexpr.Root, agentsExpr.Root}, nil)
 	require.NoError(t, err)
 
-	var specsContent string
-	expectedPath := filepath.ToSlash("gen/meta_test/toolsets/pinned_tools/specs.go")
-	for _, f := range files {
-		if filepath.ToSlash(f.Path) == expectedPath {
-			specsContent = testhelpers.FileContent(t, files, expectedPath)
-			break
-		}
-	}
-	require.NotEmpty(t, specsContent, "expected generated specs.go at %s", expectedPath)
+	specsContent := testhelpers.FileContent(t, files, "gen/meta_test/toolsets/pinned_tools/specs.go")
 
 	require.Contains(t, specsContent, "\"test-registry\"")
 	require.Contains(t, specsContent, "\"enterprise-tools\"")
@@ -143,14 +111,7 @@ func TestRegistryToolsetSpecsMetadata(t *testing.T) {
 
 // TestRegistryToolsetSpecsGeneratorData verifies generator data identifies registry toolsets.
 func TestRegistryToolsetSpecsGeneratorData(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("data_test", func() {})

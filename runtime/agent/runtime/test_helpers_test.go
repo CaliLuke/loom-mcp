@@ -27,6 +27,7 @@ import (
 
 // testWorkflowContext is a lightweight engine.WorkflowContext implementation used by tests.
 type testWorkflowContext struct {
+	testWorkflowClock
 	finishRuntime *Runtime
 	finishCalls   int
 	ctx           context.Context
@@ -159,16 +160,26 @@ func (t *testWorkflowContext) WithCancel() (engine.WorkflowContext, func()) {
 	return sub, cancel
 }
 
-func (t *testWorkflowContext) Now() time.Time {
+type testWorkflowClock struct{}
+
+func (testWorkflowClock) Now() time.Time {
 	return time.Unix(0, 0)
 }
 
-func (t *testWorkflowContext) NewTimer(ctx context.Context, d time.Duration) (engine.Future[time.Time], error) {
+func (*testWorkflowContext) NewTimer(ctx context.Context, d time.Duration) (engine.Future[time.Time], error) {
+	return newTestTimer(ctx, d), nil
+}
+
+func (*routeWorkflowContext) NewTimer(ctx context.Context, d time.Duration) (engine.Future[time.Time], error) {
+	return newTestTimer(ctx, d), nil
+}
+
+func newTestTimer(ctx context.Context, d time.Duration) *controlledTimeFuture {
 	now := time.Now()
 	if d <= 0 {
 		fut := &controlledTimeFuture{ready: make(chan struct{}), v: now}
 		close(fut.ready)
-		return fut, nil
+		return fut
 	}
 	fireAt := now.Add(d)
 	fut := &controlledTimeFuture{ready: make(chan struct{}), v: fireAt}
@@ -180,10 +191,10 @@ func (t *testWorkflowContext) NewTimer(ctx context.Context, d time.Duration) (en
 		case <-time.After(d):
 		}
 	}()
-	return fut, nil
+	return fut
 }
 
-func (t *testWorkflowContext) Await(ctx context.Context, condition func() bool) error {
+func (testWorkflowClock) Await(ctx context.Context, condition func() bool) error {
 	if condition == nil {
 		return fmt.Errorf("await condition is required")
 	}
@@ -550,6 +561,7 @@ func (r testReceiver[T]) Pending() int {
 // routeWorkflowContext routes activity execution through registered handlers so tests can call
 // runtime helpers without standing up a workflow engine.
 type routeWorkflowContext struct {
+	testWorkflowClock
 	ctx   context.Context
 	runID string
 
@@ -644,48 +656,6 @@ func (r *routeWorkflowContext) WithCancel() (engine.WorkflowContext, func()) {
 		parent: root,
 	}
 	return sub, cancel
-}
-
-func (r *routeWorkflowContext) Now() time.Time {
-	return time.Unix(0, 0)
-}
-
-func (r *routeWorkflowContext) NewTimer(ctx context.Context, d time.Duration) (engine.Future[time.Time], error) {
-	now := time.Now()
-	if d <= 0 {
-		fut := &controlledTimeFuture{ready: make(chan struct{}), v: now}
-		close(fut.ready)
-		return fut, nil
-	}
-	fireAt := now.Add(d)
-	fut := &controlledTimeFuture{ready: make(chan struct{}), v: fireAt}
-	go func() {
-		defer close(fut.ready)
-		select {
-		case <-ctx.Done():
-			fut.err = ctx.Err()
-		case <-time.After(d):
-		}
-	}()
-	return fut, nil
-}
-
-func (r *routeWorkflowContext) Await(ctx context.Context, condition func() bool) error {
-	if condition == nil {
-		return fmt.Errorf("await condition is required")
-	}
-	ticker := time.NewTicker(1 * time.Millisecond)
-	defer ticker.Stop()
-	for {
-		if condition() {
-			return nil
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-ticker.C:
-		}
-	}
 }
 
 func (r *routeWorkflowContext) SetQueryHandler(name string, handler any) error {

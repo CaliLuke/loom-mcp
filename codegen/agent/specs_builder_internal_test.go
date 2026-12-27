@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	codegen "github.com/CaliLuke/loom-mcp/v2/codegen/agent"
+	"github.com/CaliLuke/loom-mcp/v2/codegen/testhelpers"
 	. "github.com/CaliLuke/loom-mcp/v2/dsl"
 	agentsExpr "github.com/CaliLuke/loom-mcp/v2/expr/agent"
 	goadsl "github.com/CaliLuke/loom/dsl"
@@ -14,18 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// This test lives in package codegen to access unexported helpers and
-// validates deterministic type references in tool_specs type definitions.
 func TestBuildToolSpecsData_DeterministicRefs(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
-
 	design := func() {
 		goadsl.API("alpha", func() {})
 		// Define a user type at API scope.
@@ -47,52 +37,28 @@ func TestBuildToolSpecsData_DeterministicRefs(t *testing.T) {
 			})
 		})
 	}
-	require.True(t, eval.Execute(design, nil), eval.Context.Error())
-	require.NoError(t, eval.RunDSL())
 
-	data, err := codegen.BuildDataForTest("github.com/CaliLuke/loom-mcp/v2", []eval.Root{goaexpr.Root, agentsExpr.Root})
-	require.NoError(t, err)
-	require.NotNil(t, data)
-	require.Len(t, data.Services, 1)
-
-	ag := data.Services[0].Agents[0]
-	specs, err := codegen.BuildToolSpecsDataForTest(ag)
-	require.NoError(t, err)
-	require.NotNil(t, specs)
-
-	// Look for summarize_doc payload/result types and assert deterministic generation:
-	// either alias reference to service type ("= alpha.Doc") or a self-contained
-	// struct definition. We no longer assert specific field names to avoid coupling
-	// the test to Go field casing; presence of a struct definition is sufficient.
-	defs := codegen.CollectTypeInfoForTest(specs)
-	var ok bool
-	var foundTarget bool
-	for name, def := range defs {
-		if strings.HasSuffix(name, "SummarizeDocPayload") || strings.HasSuffix(name, "SummarizeDocResult") {
-			foundTarget = true
-			if def == "" || strings.Contains(def, "= alpha.") || strings.Contains(def, " struct {") {
-				ok = true
-				break
-			}
+	render := func() map[string]string {
+		files := testhelpers.BuildAndGenerate(t, design)
+		contents := make(map[string]string)
+		for _, name := range []string{"types.go", "codecs.go", "specs.go"} {
+			contents[name] = testhelpers.FileContent(t, files, "gen/alpha/toolsets/summarize/"+name)
 		}
+		return contents
 	}
-	if !foundTarget {
-		// In the new design, we reference service types directly and do not emit local type defs.
-		ok = true
-	}
-	require.True(t, ok, "expected alias to service type or self-contained struct definition (or no local types in new design)")
+	first := render()
+	require.Equal(t, first, render())
+	require.Contains(t, first["types.go"], "SummarizeDocPayload = struct {")
+	require.Contains(t, first["types.go"], "SummarizeDocResult = struct {")
+	require.Contains(t, first["codecs.go"], "tools.TypedTool[*SummarizeDocPayload, *SummarizeDocResult]")
+	specs := first["specs.go"]
+	require.Contains(t, specs, `Payload: tools.TypeSpec{Name: "SummarizeDocPayload"`)
+	require.Contains(t, specs, `Result: tools.TypeSpec{Name: "SummarizeDocResult"`)
 }
 
 // Extend fields in tool shapes must be materialized before type/spec generation.
 func TestBuildToolSpecsData_ExtendFieldsMaterialized(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("alpha", func() {})

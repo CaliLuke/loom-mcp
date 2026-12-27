@@ -19,7 +19,7 @@ func TestFormatResultPreviewUsesExplicitResultAndBoundsShape(t *testing.T) {
 	)))
 
 	total := 9
-	preview := formatResultPreview(toolName, &projectedRuntimeResult{
+	preview := (&Runtime{}).formatResultPreview(t.Context(), toolName, nil, &projectedRuntimeResult{
 		Results: []string{"alpha"},
 	}, &agent.Bounds{
 		Returned:  1,
@@ -36,7 +36,7 @@ func TestFormatResultPreviewLeavesBoundsNilWhenAbsent(t *testing.T) {
 		`{{ if .Bounds }}has-bounds{{ else }}{{ len .Result.Results }} result{{ end }}`,
 	)))
 
-	preview := formatResultPreview(toolName, &projectedRuntimeResult{
+	preview := (&Runtime{}).formatResultPreview(t.Context(), toolName, nil, &projectedRuntimeResult{
 		Results: []string{"alpha"},
 	}, nil)
 

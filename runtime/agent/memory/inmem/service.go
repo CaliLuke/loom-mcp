@@ -14,6 +14,7 @@ import (
 
 	"github.com/CaliLuke/loom-mcp/v2/internal/structured"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/memory"
+	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/memory/internal/labels"
 )
 
 const (
@@ -66,7 +67,7 @@ func (s *Service) PutEntry(_ context.Context, input memory.PutEntryInput) (memor
 		Timestamp: input.Timestamp,
 		Sources:   cloneSources(input.Sources),
 		Labels:    cloneStringMap(input.Labels),
-		Metadata:  cloneAnyMap(input.Metadata),
+		Metadata:  structured.Clone(input.Metadata),
 	}
 	if err := validateScope(entry.Scope); err != nil {
 		return memory.Entry{}, err
@@ -98,7 +99,7 @@ func (s *Service) Search(_ context.Context, query memory.SearchQuery) (memory.Se
 
 	hits := make([]memory.SearchHit, 0, len(s.entries))
 	for _, entry := range s.entries {
-		if !scopeMatches(entry.Scope, query.Scope) || !labelsMatch(entry.Labels, query.Labels) {
+		if !scopeMatches(entry.Scope, query.Scope) || !labels.Match(entry.Labels, query.Labels) {
 			continue
 		}
 		score := entryScore(entry, tokens)
@@ -154,13 +155,17 @@ func (s *Service) ingestEvents(ctx context.Context, input memory.IngestEventsInp
 			skipped++
 			continue
 		}
+		hash, err := eventHash(event)
+		if err != nil {
+			return memory.IngestResult{}, fmt.Errorf("memory: hash event at ordinal %d: %w", input.StartOrdinal+idx, err)
+		}
 		source := memory.SourceRef{
 			Kind:         memory.SourceRunEvent,
 			AgentID:      input.AgentID,
 			SessionID:    input.SessionID,
 			RunID:        input.RunID,
 			EventOrdinal: input.StartOrdinal + idx,
-			EventHash:    eventHash(event),
+			EventHash:    hash,
 		}
 		entry, err := s.PutEntry(ctx, memory.PutEntryInput{
 			Scope:     input.Scope,
@@ -220,10 +225,13 @@ func eventText(event memory.Event) (content, author string, ok bool) {
 	}
 }
 
-func eventHash(event memory.Event) string {
-	raw, _ := json.Marshal(event)
+func eventHash(event memory.Event) (string, error) {
+	raw, err := json.Marshal(event, json.Deterministic(true))
+	if err != nil {
+		return "", err
+	}
 	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:])
+	return hex.EncodeToString(sum[:]), nil
 }
 
 func sourceKey(scope memory.Scope, source memory.SourceRef) string {
@@ -249,15 +257,6 @@ func scopeMatches(entry, query memory.Scope) bool {
 	}
 	if query.UserID != "" && entry.UserID != query.UserID {
 		return false
-	}
-	return true
-}
-
-func labelsMatch(labels, query map[string]string) bool {
-	for key, want := range query {
-		if labels[key] != want {
-			return false
-		}
 	}
 	return true
 }
@@ -306,7 +305,7 @@ func tokenize(text string) []string {
 func cloneEntry(entry memory.Entry) memory.Entry {
 	entry.Sources = cloneSources(entry.Sources)
 	entry.Labels = cloneStringMap(entry.Labels)
-	entry.Metadata = cloneAnyMap(entry.Metadata)
+	entry.Metadata = structured.Clone(entry.Metadata)
 	return entry
 }
 
@@ -328,8 +327,4 @@ func cloneStringMap(in map[string]string) map[string]string {
 		out[key] = value
 	}
 	return out
-}
-
-func cloneAnyMap(in map[string]any) map[string]any {
-	return structured.Clone(in)
 }

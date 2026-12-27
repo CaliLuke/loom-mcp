@@ -13,10 +13,8 @@ import (
 )
 
 // TestFederationOriginTaggingProperty verifies Property 8: Federation Origin Tagging.
-// **Feature: mcp-registry, Property 8: Federation Origin Tagging**
 // *For any* federated server or agent imported from an external registry, the runtime
 // SHALL tag it with its origin source.
-// **Validates: Requirements 5.2**
 func TestFederationOriginTaggingProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -86,8 +84,6 @@ func TestFederationOriginTaggingProperty(t *testing.T) {
 }
 
 // TestFederationOriginTaggingOnDiscoverProperty verifies that DiscoverToolset also tags origin.
-// **Feature: mcp-registry, Property 8: Federation Origin Tagging**
-// **Validates: Requirements 5.2**
 func TestFederationOriginTaggingOnDiscoverProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -136,8 +132,6 @@ func TestFederationOriginTaggingOnDiscoverProperty(t *testing.T) {
 }
 
 // TestFederationOriginTaggingOnSearchProperty verifies that Search results are tagged with origin.
-// **Feature: mcp-registry, Property 8: Federation Origin Tagging**
-// **Validates: Requirements 5.2**
 func TestFederationOriginTaggingOnSearchProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -197,8 +191,6 @@ func TestFederationOriginTaggingOnSearchProperty(t *testing.T) {
 }
 
 // TestFederationFilteringPreservesOriginProperty verifies that filtered toolsets still have origin.
-// **Feature: mcp-registry, Property 8: Federation Origin Tagging**
-// **Validates: Requirements 5.2**
 func TestFederationFilteringPreservesOriginProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100

@@ -916,8 +916,8 @@ Start ──► PlanStart ──► Tool Calls? ──► Execute Tools ──�
 
 ### Workflow Contracts
 
-- **Workflow protocol versions must match.** `api.WorkflowProtocolVersion` is
-  currently `5` and versions the agent workflow's inputs, outputs, signals, and
+- **Workflow protocol versions must match.** [`api.WorkflowProtocolVersion`](../runtime/agent/api/workflow_protocol.go)
+  versions the agent workflow's inputs, outputs, signals, and
   state. The runtime stamps it after caller run options on top-level and child
   inputs. Workflow entry and history replay reject a different or missing
   version before interceptors, activities, or commands, returning
@@ -4460,6 +4460,12 @@ Long-term memory calls require a resolved `memory.Scope`. The default resolver
 derives a non-global namespace from the agent ID and reads reserved run labels
 `memory.namespace` and `memory.user_id`; production runtimes should provide
 `runtime.WithMemoryScopeResolver(...)` for account/project/user routing.
+
+In-memory event and entry searches require every requested label key to be
+present, including keys whose requested value is empty. Replaying an unchanged
+event at the same ordinal with the same agent, run and scope reuses its entry.
+The in-memory service hashes deterministic JSON and reports encoding failures.
+Earlier entries in the same batch remain stored if a later event fails.
 
 The in-memory `memory.Service` matches case-insensitive substrings using query
 terms composed of Unicode letters, numbers and combining marks. Punctuation

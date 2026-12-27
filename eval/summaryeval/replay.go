@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CaliLuke/loom-mcp/v2/internal/modeltext"
+
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/callrecord"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/engine"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/model"
@@ -49,32 +51,6 @@ func replay(ctx context.Context, c Cut, in *agRuntime.SummarizeContextInput, cli
 	}
 	side.Bytes = len(side.Text)
 	return side, nil
-}
-
-func responseText(resp *model.Response) string {
-	var text []string
-	for _, message := range resp.Content {
-		if message.Role != model.ConversationRoleAssistant {
-			continue
-		}
-		for _, part := range message.Parts {
-			switch p := part.(type) {
-			case model.TextPart:
-				text = append(text, p.Text)
-			case *model.TextPart:
-				if p != nil {
-					text = append(text, p.Text)
-				}
-			case model.CitationsPart:
-				text = append(text, p.Text)
-			case *model.CitationsPart:
-				if p != nil {
-					text = append(text, p.Text)
-				}
-			}
-		}
-	}
-	return strings.Join(text, "\n")
 }
 
 func messageText(msg *model.Message) string {
@@ -174,7 +150,7 @@ func collectCalls(ctx context.Context, store runstore.Store, in *agRuntime.Summa
 				if err != nil {
 					return side, err
 				}
-				evidence.Text = responseText(response)
+				evidence.Text = modeltext.SummaryText(response)
 			}
 		}
 		side.Calls = append(side.Calls, evidence)

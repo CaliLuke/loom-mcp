@@ -198,7 +198,7 @@ func (r *Runtime) validateAgentRegistration(reg AgentRegistration) error {
 	if err := r.validateLongTermMemoryPreloadPolicy(reg); err != nil {
 		return err
 	}
-	if err := r.validateRegisteredAgentToolsets(reg.Toolsets); err != nil {
+	if err := validateRegisteredAgentToolsets(reg.Toolsets); err != nil {
 		return err
 	}
 	return nil
@@ -385,18 +385,6 @@ func validateRegisteredAgentToolsets(toolsets []ToolsetRegistration) error {
 	return nil
 }
 
-func (r *Runtime) validateRegisteredAgentToolsets(toolsets []ToolsetRegistration) error {
-	for _, ts := range toolsets {
-		if err := validateAgentToolsetSpecs(ts); err != nil {
-			return err
-		}
-		if err := validateToolSpecs(ts.Specs); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 func validateToolSpecs(specs []tools.ToolSpec) error {
 	for _, spec := range specs {
 		if spec.TerminalRun && !spec.Bookkeeping {
@@ -542,10 +530,7 @@ func validateAgentToolsetSpecs(ts ToolsetRegistration) error {
 		return nil
 	}
 	if len(ts.Specs) == 0 {
-		agentID := ""
-		if ts.AgentTool != nil {
-			agentID = string(ts.AgentTool.AgentID)
-		}
+		agentID := string(ts.AgentTool.AgentID)
 		if agentID != "" {
 			return fmt.Errorf("%w: agent toolset %q (agent=%s) requires tool specs/codecs", ErrInvalidConfig, ts.Name, agentID)
 		}

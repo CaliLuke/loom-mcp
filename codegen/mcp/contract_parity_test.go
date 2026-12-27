@@ -48,7 +48,7 @@ func TestUnionContractParityAcrossGeneratedSurfaces(t *testing.T) {
 
 	inlineFacts := extractUnionContractFacts(t, mustInlineJSONSchema(t, attr))
 	mcpFacts := extractUnionContractFacts(t, mustMCPInputSchema(t))
-	agentFacts := extractUnionContractFacts(t, mustAgentToolSchema(t))
+	agentFacts := extractUnionContractFacts(t, mustAgentPayloadSchema(t))
 
 	require.Equal(t, inlineFacts, mcpFacts)
 	require.Equal(t, inlineFacts, agentFacts)
@@ -328,13 +328,6 @@ func mustMCPInputSchema(t *testing.T) []byte {
 	var schema string
 	require.NoError(t, json.Unmarshal([]byte(`"`+match[1]+`"`), &schema))
 	return []byte(schema)
-}
-
-func mustAgentToolSchema(t *testing.T) []byte {
-	t.Helper()
-
-	tool := mustAgentToolEntry(t)
-	return tool.Payload.Schema
 }
 
 func mustAgentPayloadSchema(t *testing.T) []byte {

@@ -5,6 +5,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/CaliLuke/loom-mcp/v2/internal/modeltext"
+
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/callrecord"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/hooks"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/runlog"
@@ -114,7 +116,7 @@ func cutOld(c Cut, cp index.CheckpointRecord) Side {
 			if call.Completion != nil && call.Completion.Response != nil {
 				response, err := callrecord.DecodeResponse(c.record.Content[*call.Completion.Response])
 				if err == nil {
-					old.Text = responseText(response)
+					old.Text = modeltext.SummaryText(response)
 				}
 			}
 		}

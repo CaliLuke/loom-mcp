@@ -199,12 +199,3 @@ func receiptPrefix(text string, limit int) string {
 	}
 	return text[:end]
 }
-
-// prefixHidden and validTail use the same pure projection rules as RunRecord.
-func prefixHidden(entries []index.MessageEntry) map[string]bool {
-	return checkpoint.PrefixHidden(entries)
-}
-
-func validTail(entries []index.MessageEntry, tail index.MessageID) error {
-	return checkpoint.ValidTail(entries, tail)
-}

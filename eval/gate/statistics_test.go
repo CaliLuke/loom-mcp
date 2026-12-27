@@ -19,15 +19,12 @@ func testTable(n int) Table {
 		for i := 0; i < n; i++ {
 			for r := 1; r <= 2; r++ {
 				for _, v := range []string{"baseline", "receipt_only", "hybrid"} {
-					out = append(out, Row{Key: Key{v, s, fmtItem(i), r}, Success: true, Evidence: true, Qualifying: v != "baseline", Recalled: true})
+					out = append(out, Row{Key: Key{v, s, strconv.Itoa(i), r}, Success: true, Evidence: true, Qualifying: v != "baseline", Recalled: true})
 				}
 			}
 		}
 	}
 	return out
-}
-func fmtItem(i int) string {
-	return strconv.Itoa(i)
 }
 func TestBootstrapAndPairing(t *testing.T) {
 	lo, hi := PercentileIndices(10000, 0.05/3)

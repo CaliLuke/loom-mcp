@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CaliLuke/loom-mcp/v2/internal/modeltext"
+
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/model"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/rawjson"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/tools"
@@ -577,7 +579,7 @@ func canonicalizeStructuredOutputMessages(messages []model.Message, output *mode
 }
 
 func structuredOutputPayload(content []model.Message, output *model.StructuredOutput) (rawjson.Message, error) {
-	text := strings.TrimSpace(extractAssistantText(content))
+	text := strings.TrimSpace(modeltext.AssistantText(content))
 	if text == "" {
 		return nil, fmt.Errorf("ollama: structured output %q completed without content", output.Name)
 	}
@@ -585,24 +587,6 @@ func structuredOutputPayload(content []model.Message, output *model.StructuredOu
 		return nil, fmt.Errorf("ollama: structured output %q payload is not valid JSON", output.Name)
 	}
 	return rawjson.Message(text), nil
-}
-
-func extractAssistantText(content []model.Message) string {
-	var text strings.Builder
-	for _, message := range content {
-		if message.Role != model.ConversationRoleAssistant {
-			continue
-		}
-		for _, part := range message.Parts {
-			switch actual := part.(type) {
-			case model.TextPart:
-				text.WriteString(actual.Text)
-			case model.CitationsPart:
-				text.WriteString(actual.Text)
-			}
-		}
-	}
-	return text.String()
 }
 
 func responseUsage(resp ollamaChatResponse, modelClass model.ModelClass) model.TokenUsage {

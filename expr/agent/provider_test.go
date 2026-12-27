@@ -74,28 +74,3 @@ func TestProviderExpr_EvalName(t *testing.T) {
 		})
 	}
 }
-
-func TestProviderExpr_KindDetection(t *testing.T) {
-	t.Run("local provider has ProviderLocal kind", func(t *testing.T) {
-		p := &ProviderExpr{Kind: ProviderLocal}
-		require.Equal(t, ProviderLocal, p.Kind)
-	})
-
-	t.Run("MCP provider has ProviderMCP kind", func(t *testing.T) {
-		p := &ProviderExpr{
-			Kind:       ProviderMCP,
-			MCPService: "svc",
-			MCPToolset: "toolset",
-		}
-		require.Equal(t, ProviderMCP, p.Kind)
-	})
-
-	t.Run("registry provider has ProviderRegistry kind", func(t *testing.T) {
-		p := &ProviderExpr{
-			Kind:        ProviderRegistry,
-			Registry:    &RegistryExpr{Name: "reg"},
-			ToolsetName: "tools",
-		}
-		require.Equal(t, ProviderRegistry, p.Kind)
-	})
-}

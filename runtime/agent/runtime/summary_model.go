@@ -84,32 +84,6 @@ func summaryFailureKind(err error) string {
 	return "summariser_error"
 }
 
-func summaryResponseText(resp *model.Response) string {
-	var text []string
-	for _, message := range resp.Content {
-		if message.Role != model.ConversationRoleAssistant {
-			continue
-		}
-		for _, part := range message.Parts {
-			switch p := part.(type) {
-			case model.TextPart:
-				text = append(text, p.Text)
-			case *model.TextPart:
-				if p != nil {
-					text = append(text, p.Text)
-				}
-			case model.CitationsPart:
-				text = append(text, p.Text)
-			case *model.CitationsPart:
-				if p != nil {
-					text = append(text, p.Text)
-				}
-			}
-		}
-	}
-	return strings.Join(text, "\n")
-}
-
 func summaryData(in *SummarizeContextInput, previous string, chunk summarize.Chunk) summaryPromptData {
 	previousReq := summarize.RenderChunk("", previous, summarize.Chunk{OutputTokens: chunk.OutputTokens})
 	text := previousReq.Messages[1].Parts[0].(model.TextPart).Text

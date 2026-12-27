@@ -72,7 +72,7 @@ func NewAgentToolValidationError(message string, issues []*tools.FieldIssue, des
 	return &AgentToolValidationError{
 		message:      message,
 		issues:       cloneFieldIssues(issues),
-		descriptions: cloneStringMap(descriptions),
+		descriptions: cloneLabels(descriptions),
 	}
 }
 
@@ -88,7 +88,7 @@ func (e *AgentToolValidationError) Issues() []*tools.FieldIssue {
 
 // Descriptions returns optional human-readable descriptions for the invalid fields.
 func (e *AgentToolValidationError) Descriptions() map[string]string {
-	return cloneStringMap(e.descriptions)
+	return cloneLabels(e.descriptions)
 }
 
 func cloneFieldIssues(in []*tools.FieldIssue) []*tools.FieldIssue {
@@ -111,17 +111,6 @@ func cloneFieldIssues(in []*tools.FieldIssue) []*tools.FieldIssue {
 	}
 	if len(out) == 0 {
 		return nil
-	}
-	return out
-}
-
-func cloneStringMap(in map[string]string) map[string]string {
-	if len(in) == 0 {
-		return nil
-	}
-	out := make(map[string]string, len(in))
-	for key, value := range in {
-		out[key] = value
 	}
 	return out
 }

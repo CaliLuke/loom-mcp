@@ -53,7 +53,7 @@ func (r *Runtime) renderAgentToolPrompt(ctx context.Context, promptID prompt.Ide
 	if err != nil {
 		return "", fmt.Errorf("build prompt template data for %s: %w", call.Name, err)
 	}
-	renderContext := withPromptRenderHookContext(ctx, PromptRenderHookContext{
+	renderContext := WithPromptRenderHookContext(ctx, PromptRenderHookContext{
 		RunID:     call.RunID,
 		AgentID:   call.AgentID,
 		SessionID: call.SessionID,

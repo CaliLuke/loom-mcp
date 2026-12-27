@@ -11,9 +11,9 @@ func BuildDataForTest(genpkg string, roots []eval.Root) (*GeneratorData, error) 
 	return buildGeneratorData(genpkg, roots)
 }
 
-// BuildToolSpecsDataForTest exposes buildToolSpecsData to external tests.
+// BuildToolSpecsDataForTest exposes buildToolSpecsDataFor to external tests.
 func BuildToolSpecsDataForTest(agent *AgentData) (*toolSpecsData, error) {
-	return buildToolSpecsData(agent)
+	return buildToolSpecsDataFor(agent.Genpkg, agent.Service, agent.Tools)
 }
 
 // CollectTypeInfoForTest returns a map of type name to definition for all

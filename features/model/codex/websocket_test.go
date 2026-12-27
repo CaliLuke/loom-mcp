@@ -150,7 +150,7 @@ func TestAutoTransportDoesNotFallbackOnMalformedOrAuthFailure(t *testing.T) {
 		require.NoError(t, err)
 		stream, err := client.Stream(context.Background(), testRequest())
 		require.Nil(t, stream)
-		providerErr, ok := asProviderError(err)
+		providerErr, ok := model.AsProviderError(err)
 		require.True(t, ok)
 		assert.Equal(t, http.StatusUnauthorized, providerErr.HTTPStatus())
 		assert.Zero(t, httpCalls.Load())
@@ -280,10 +280,6 @@ func testWebSocketDialer(server *httptest.Server) *websocket.Dialer {
 		},
 		TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // The dialer targets a test-only TLS server.
 	}
-}
-
-func asProviderError(err error) (*model.ProviderError, bool) {
-	return model.AsProviderError(err)
 }
 
 func TestAutoTransportDoesNotFallbackOnNormalCloseBeforeOutput(t *testing.T) {

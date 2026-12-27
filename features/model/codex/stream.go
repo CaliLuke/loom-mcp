@@ -481,25 +481,20 @@ func (s *codexStreamState) requireItem(event wireEvent) (*itemState, error) {
 	if *event.OutputIndex < 0 {
 		return nil, errors.New("codex: event has negative output index")
 	}
-	var byID, byIndex *itemState
+	var byID *itemState
 	if event.ItemID != "" {
 		byID = s.items[event.ItemID]
 		if byID == nil {
 			return nil, fmt.Errorf("codex: event references unknown output item %q", event.ItemID)
 		}
 	}
-	if event.OutputIndex != nil {
-		key := eventKey("", *event.OutputIndex)
-		byIndex = s.items[key]
-		if byIndex == nil {
-			return nil, fmt.Errorf("codex: event references unknown output item %q", key)
-		}
+	key := eventKey("", *event.OutputIndex)
+	byIndex := s.items[key]
+	if byIndex == nil {
+		return nil, fmt.Errorf("codex: event references unknown output item %q", key)
 	}
-	if byID != nil && byIndex != nil && byID != byIndex {
+	if byID != nil && byID != byIndex {
 		return nil, errors.New("codex: event has conflicting output item identity")
-	}
-	if byID != nil {
-		return byID, nil
 	}
 	return byIndex, nil
 }

@@ -85,14 +85,7 @@ snapshot_changed() {
   if (( status == 1 )); then
     return 0
   fi
-  if snapshot_has_untracked_files; then
-    return 0
-  fi
-  status=$?
-  if (( status > 1 )); then
-    return "${status}"
-  fi
-  return 1
+  snapshot_has_untracked_files
 }
 
 require_epoch_increment() {

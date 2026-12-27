@@ -268,14 +268,18 @@ func TestConcurrentRevisionPinsConverge(t *testing.T) {
 		}
 	}
 	var wg sync.WaitGroup
-	for _, tracker := range trackers {
+	pinErrors := make([]error, len(trackers))
+	for i, tracker := range trackers {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			require.NoError(t, tracker.ensureMapRevision(ctx, hashKey))
+			pinErrors[i] = tracker.ensureMapRevision(ctx, hashKey)
 		}()
 	}
 	wg.Wait()
+	for _, err := range pinErrors {
+		require.NoError(t, err)
+	}
 
 	pinned, err := rdb.HGet(ctx, hashKey, "=rev").Int64()
 	require.NoError(t, err)

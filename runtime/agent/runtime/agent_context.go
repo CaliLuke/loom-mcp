@@ -129,7 +129,7 @@ func (c *simplePlannerContext) RenderPrompt(ctx context.Context, id prompt.Ident
 		SessionID: c.sessionID,
 		Labels:    cloneLabels(c.labels),
 	}
-	renderContext := withPromptRenderHookContext(ctx, PromptRenderHookContext{
+	renderContext := WithPromptRenderHookContext(ctx, PromptRenderHookContext{
 		RunID:       c.runID,
 		AgentID:     c.agent,
 		SessionID:   c.sessionID,

@@ -50,10 +50,3 @@ func TestNoopTracer(t *testing.T) {
 	span2 := tracer.Span(ctx)
 	require.NotNil(t, span2)
 }
-
-func TestNoopImplementsInterfaces(_ *testing.T) {
-	// Compile-time verification that noop types implement the interfaces
-	_ = telemetry.NewNoopLogger()
-	_ = telemetry.NewNoopMetrics()
-	_ = telemetry.NewNoopTracer()
-}

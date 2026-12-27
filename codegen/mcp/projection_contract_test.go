@@ -7,6 +7,7 @@ import (
 
 	agentcodegen "github.com/CaliLuke/loom-mcp/v2/codegen/agent"
 	mcpcodegen "github.com/CaliLuke/loom-mcp/v2/codegen/mcp"
+	"github.com/CaliLuke/loom-mcp/v2/codegen/testhelpers"
 	. "github.com/CaliLuke/loom-mcp/v2/dsl"
 	agentsexpr "github.com/CaliLuke/loom-mcp/v2/expr/agent"
 	mcpexpr "github.com/CaliLuke/loom-mcp/v2/expr/mcp"
@@ -112,18 +113,17 @@ func renderProjectionGeneratedFile(t *testing.T, file *gcodegen.File) string {
 	return output.String()
 }
 
+func setupProjectionRoots(t *testing.T) {
+	t.Helper()
+	testhelpers.SetupEvalRoots(t)
+	mcpexpr.Root = mcpexpr.NewRoot()
+	require.NoError(t, eval.Register(mcpexpr.Root))
+}
+
 func runProjectionCodegenDesign(t *testing.T) []eval.Root {
 	t.Helper()
 
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-	agentsexpr.Root = &agentsexpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsexpr.Root))
-	mcpexpr.Root = mcpexpr.NewRoot()
-	require.NoError(t, eval.Register(mcpexpr.Root))
+	setupProjectionRoots(t)
 
 	design := func() {
 		API("projection", func() {})
@@ -171,15 +171,7 @@ func runProjectionCodegenDesign(t *testing.T) []eval.Root {
 func runProjectedOnlyJSONRPCCodegenDesign(t *testing.T) []eval.Root {
 	t.Helper()
 
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-	agentsexpr.Root = &agentsexpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsexpr.Root))
-	mcpexpr.Root = mcpexpr.NewRoot()
-	require.NoError(t, eval.Register(mcpexpr.Root))
+	setupProjectionRoots(t)
 
 	design := func() {
 		API("projection", func() {})
@@ -222,15 +214,7 @@ func runProjectedOnlyJSONRPCCodegenDesign(t *testing.T) []eval.Root {
 func runNoExposureCodegenDesign(t *testing.T) []eval.Root {
 	t.Helper()
 
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-	agentsexpr.Root = &agentsexpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsexpr.Root))
-	mcpexpr.Root = mcpexpr.NewRoot()
-	require.NoError(t, eval.Register(mcpexpr.Root))
+	setupProjectionRoots(t)
 
 	design := func() {
 		API("projection", func() {})

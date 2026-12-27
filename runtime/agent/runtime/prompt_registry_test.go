@@ -125,7 +125,7 @@ func TestOnPromptRenderedPublishesHookEvent(t *testing.T) {
 		_ = sub.Close()
 	})
 
-	ctx := withPromptRenderHookContext(context.Background(), PromptRenderHookContext{
+	ctx := WithPromptRenderHookContext(context.Background(), PromptRenderHookContext{
 		RunID:     "run_1",
 		AgentID:   "example.agent",
 		SessionID: "sess_1",
@@ -181,7 +181,7 @@ func TestOnPromptRenderedWithoutHookContextDoesNotPanicOrPublish(t *testing.T) {
 }
 
 func testPromptRenderContext() context.Context {
-	return withPromptRenderHookContext(context.Background(), PromptRenderHookContext{
+	return WithPromptRenderHookContext(context.Background(), PromptRenderHookContext{
 		RunID:     "run_1",
 		AgentID:   "example.agent",
 		SessionID: "sess_1",

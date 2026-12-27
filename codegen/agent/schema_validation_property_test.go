@@ -7,6 +7,7 @@ import (
 	"github.com/leanovate/gopter"
 	"github.com/leanovate/gopter/gen"
 	"github.com/leanovate/gopter/prop"
+	"github.com/stretchr/testify/require"
 )
 
 func TestSchemaValidationSharedHelperResolvesLocalRefsAndUnicodeLengths(t *testing.T) {
@@ -19,33 +20,38 @@ func TestSchemaValidationSharedHelperResolvesLocalRefsAndUnicodeLengths(t *testi
 	}
 }
 
-// TestSchemaValidationRejectsInvalidPayloadsProperty verifies Property 7:
-// Schema Validation Rejects Invalid Payloads.
-// **Feature: mcp-registry, Property 7: Schema Validation Rejects Invalid Payloads**
-// *For any* tool with a JSON schema, payloads that violate the schema SHALL be
-// rejected before invocation.
-// **Validates: Requirements 2.2**
-func TestSchemaValidationRejectsInvalidPayloadsProperty(t *testing.T) {
-	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 100
-	properties := gopter.NewProperties(parameters)
-
-	properties.Property("invalid payloads are rejected by schema validation", prop.ForAll(
-		func(tc invalidPayloadTestCase) bool {
-			err := tools.ValidateJSONSchema(tc.Schema, tc.Payload)
-			// Property: invalid payloads MUST be rejected (err != nil)
-			return err != nil
-		},
-		genInvalidPayloadTestCase(),
-	))
-
-	properties.TestingRun(t)
+func TestSchemaValidationRejectsInvalidPayloads(t *testing.T) {
+	for _, tc := range []struct {
+		name, schema string
+		payload      any
+	}{
+		{"missing age", `{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"integer"}},"required":["name","age"]}`, map[string]any{"name": "test"}},
+		{"empty object", `{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}`, map[string]any{}},
+		{"missing middle field", `{"type":"object","properties":{"a":{"type":"string"},"b":{"type":"string"},"c":{"type":"string"}},"required":["a","b","c"]}`, map[string]any{"a": "x", "c": "z"}},
+		{"number for string", `{"type":"string"}`, 123},
+		{"string for integer", `{"type":"integer"}`, "not a number"},
+		{"string for boolean", `{"type":"boolean"}`, "true"},
+		{"string for array", `{"type":"array","items":{"type":"string"}}`, "not an array"},
+		{"array for object", `{"type":"object","properties":{"name":{"type":"string"}}}`, []any{"not", "an", "object"}},
+		{"wrong nested type", `{"type":"object","properties":{"count":{"type":"integer"}}}`, map[string]any{"count": "not an integer"}},
+		{"short string", `{"type":"string","minLength":5}`, "abc"},
+		{"long string", `{"type":"string","maxLength":3}`, "toolong"},
+		{"below minimum", `{"type":"integer","minimum":10}`, float64(5)},
+		{"above maximum", `{"type":"integer","maximum":10}`, float64(15)},
+		{"short array", `{"type":"array","minItems":2}`, []any{"one"}},
+		{"long array", `{"type":"array","maxItems":2}`, []any{"one", "two", "three"}},
+		{"unknown enum", `{"type":"string","enum":["a","b","c"]}`, "d"},
+		{"exclusive minimum", `{"type":"number","exclusiveMinimum":10}`, float64(10)},
+		{"exclusive maximum", `{"type":"number","exclusiveMaximum":10}`, float64(10)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var invalid *tools.SchemaValidationErrors
+			require.ErrorAs(t, tools.ValidateJSONSchema([]byte(tc.schema), tc.payload), &invalid)
+			require.NotEmpty(t, invalid.Errors)
+		})
+	}
 }
 
-// TestSchemaValidationAcceptsValidPayloadsProperty verifies that valid payloads
-// are accepted by schema validation.
-// **Feature: mcp-registry, Property 7: Schema Validation Rejects Invalid Payloads**
-// **Validates: Requirements 2.2**
 func TestSchemaValidationAcceptsValidPayloadsProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
@@ -53,9 +59,7 @@ func TestSchemaValidationAcceptsValidPayloadsProperty(t *testing.T) {
 
 	properties.Property("valid payloads are accepted by schema validation", prop.ForAll(
 		func(tc validPayloadTestCase) bool {
-			err := tools.ValidateJSONSchema(tc.Schema, tc.Payload)
-			// Property: valid payloads MUST be accepted (err == nil)
-			return err == nil
+			return tools.ValidateJSONSchema(tc.Schema, tc.Payload) == nil
 		},
 		genValidPayloadTestCase(),
 	))
@@ -63,109 +67,9 @@ func TestSchemaValidationAcceptsValidPayloadsProperty(t *testing.T) {
 	properties.TestingRun(t)
 }
 
-// TestSchemaValidationRejectsMissingRequiredFields verifies that missing required
-// fields are rejected.
-// **Feature: mcp-registry, Property 7: Schema Validation Rejects Invalid Payloads**
-// **Validates: Requirements 2.2**
-func TestSchemaValidationRejectsMissingRequiredFields(t *testing.T) {
-	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 100
-	properties := gopter.NewProperties(parameters)
-
-	properties.Property("missing required fields are rejected", prop.ForAll(
-		func(tc missingRequiredFieldTestCase) bool {
-			err := tools.ValidateJSONSchema(tc.Schema, tc.Payload)
-			// Property: payloads missing required fields MUST be rejected
-			return err != nil
-		},
-		genMissingRequiredFieldTestCase(),
-	))
-
-	properties.TestingRun(t)
-}
-
-// TestSchemaValidationRejectsWrongTypes verifies that wrong types are rejected.
-// **Feature: mcp-registry, Property 7: Schema Validation Rejects Invalid Payloads**
-// **Validates: Requirements 2.2**
-func TestSchemaValidationRejectsWrongTypes(t *testing.T) {
-	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 100
-	properties := gopter.NewProperties(parameters)
-
-	properties.Property("wrong types are rejected", prop.ForAll(
-		func(tc wrongTypeTestCase) bool {
-			err := tools.ValidateJSONSchema(tc.Schema, tc.Payload)
-			// Property: payloads with wrong types MUST be rejected
-			return err != nil
-		},
-		genWrongTypeTestCase(),
-	))
-
-	properties.TestingRun(t)
-}
-
-// TestSchemaValidationRejectsConstraintViolations verifies that constraint
-// violations are rejected.
-// **Feature: mcp-registry, Property 7: Schema Validation Rejects Invalid Payloads**
-// **Validates: Requirements 2.2**
-func TestSchemaValidationRejectsConstraintViolations(t *testing.T) {
-	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 100
-	properties := gopter.NewProperties(parameters)
-
-	properties.Property("constraint violations are rejected", prop.ForAll(
-		func(tc constraintViolationTestCase) bool {
-			err := tools.ValidateJSONSchema(tc.Schema, tc.Payload)
-			// Property: payloads violating constraints MUST be rejected
-			return err != nil
-		},
-		genConstraintViolationTestCase(),
-	))
-
-	properties.TestingRun(t)
-}
-
-// Test case types
-
-type invalidPayloadTestCase struct {
-	Schema  []byte
-	Payload any
-}
-
 type validPayloadTestCase struct {
 	Schema  []byte
 	Payload any
-}
-
-type missingRequiredFieldTestCase struct {
-	Schema  []byte
-	Payload any
-}
-
-type wrongTypeTestCase struct {
-	Schema  []byte
-	Payload any
-}
-
-type constraintViolationTestCase struct {
-	Schema  []byte
-	Payload any
-}
-
-// Generators
-
-func genInvalidPayloadTestCase() gopter.Gen {
-	return gen.OneGenOf(
-		genMissingRequiredFieldTestCase().Map(func(tc missingRequiredFieldTestCase) invalidPayloadTestCase {
-			return invalidPayloadTestCase(tc)
-		}),
-		genWrongTypeTestCase().Map(func(tc wrongTypeTestCase) invalidPayloadTestCase {
-			return invalidPayloadTestCase(tc)
-		}),
-		genConstraintViolationTestCase().Map(func(tc constraintViolationTestCase) invalidPayloadTestCase {
-			return invalidPayloadTestCase(tc)
-		}),
-	)
 }
 
 func genValidPayloadTestCase() gopter.Gen {
@@ -220,91 +124,4 @@ func genValidBooleanPayload() gopter.Gen {
 		schema := []byte(`{"type":"boolean"}`)
 		return validPayloadTestCase{Schema: schema, Payload: b}
 	})
-}
-
-func genMissingRequiredFieldTestCase() gopter.Gen {
-	return gen.OneConstOf(
-		missingRequiredFieldTestCase{
-			Schema:  []byte(`{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"integer"}},"required":["name","age"]}`),
-			Payload: map[string]any{"name": "test"},
-		},
-		missingRequiredFieldTestCase{
-			Schema:  []byte(`{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}`),
-			Payload: map[string]any{},
-		},
-		missingRequiredFieldTestCase{
-			Schema:  []byte(`{"type":"object","properties":{"a":{"type":"string"},"b":{"type":"string"},"c":{"type":"string"}},"required":["a","b","c"]}`),
-			Payload: map[string]any{"a": "x", "c": "z"},
-		},
-	)
-}
-
-func genWrongTypeTestCase() gopter.Gen {
-	return gen.OneConstOf(
-		wrongTypeTestCase{
-			Schema:  []byte(`{"type":"string"}`),
-			Payload: 123,
-		},
-		wrongTypeTestCase{
-			Schema:  []byte(`{"type":"integer"}`),
-			Payload: "not a number",
-		},
-		wrongTypeTestCase{
-			Schema:  []byte(`{"type":"boolean"}`),
-			Payload: "true",
-		},
-		wrongTypeTestCase{
-			Schema:  []byte(`{"type":"array","items":{"type":"string"}}`),
-			Payload: "not an array",
-		},
-		wrongTypeTestCase{
-			Schema:  []byte(`{"type":"object","properties":{"name":{"type":"string"}}}`),
-			Payload: []any{"not", "an", "object"},
-		},
-		wrongTypeTestCase{
-			Schema:  []byte(`{"type":"object","properties":{"count":{"type":"integer"}}}`),
-			Payload: map[string]any{"count": "not an integer"},
-		},
-	)
-}
-
-func genConstraintViolationTestCase() gopter.Gen {
-	return gen.OneConstOf(
-		constraintViolationTestCase{
-			Schema:  []byte(`{"type":"string","minLength":5}`),
-			Payload: "abc",
-		},
-		constraintViolationTestCase{
-			Schema:  []byte(`{"type":"string","maxLength":3}`),
-			Payload: "toolong",
-		},
-		constraintViolationTestCase{
-			Schema:  []byte(`{"type":"integer","minimum":10}`),
-			Payload: float64(5),
-		},
-		constraintViolationTestCase{
-			Schema:  []byte(`{"type":"integer","maximum":10}`),
-			Payload: float64(15),
-		},
-		constraintViolationTestCase{
-			Schema:  []byte(`{"type":"array","minItems":2}`),
-			Payload: []any{"one"},
-		},
-		constraintViolationTestCase{
-			Schema:  []byte(`{"type":"array","maxItems":2}`),
-			Payload: []any{"one", "two", "three"},
-		},
-		constraintViolationTestCase{
-			Schema:  []byte(`{"type":"string","enum":["a","b","c"]}`),
-			Payload: "d",
-		},
-		constraintViolationTestCase{
-			Schema:  []byte(`{"type":"number","exclusiveMinimum":10}`),
-			Payload: float64(10),
-		},
-		constraintViolationTestCase{
-			Schema:  []byte(`{"type":"number","exclusiveMaximum":10}`),
-			Payload: float64(10),
-		},
-	)
 }

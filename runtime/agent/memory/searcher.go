@@ -4,6 +4,8 @@ import (
 	"context"
 	"slices"
 	"time"
+
+	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/memory/internal/labels"
 )
 
 type (
@@ -58,7 +60,7 @@ func QueryEvents(events []Event, query Query) QueryResult {
 		if query.SessionID != "" && event.Labels[sessionIDLabel] != query.SessionID {
 			continue
 		}
-		if !eventLabelsMatch(event.Labels, query.Labels) {
+		if !labels.Match(event.Labels, query.Labels) {
 			continue
 		}
 		matches = append(matches, CloneEvent(event))
@@ -91,15 +93,6 @@ func eventTypeSet(types []EventType) map[EventType]struct{} {
 		out[typ] = struct{}{}
 	}
 	return out
-}
-
-func eventLabelsMatch(labels, query map[string]string) bool {
-	for key, want := range query {
-		if labels[key] != want {
-			return false
-		}
-	}
-	return true
 }
 
 func compareEventTime(a, b time.Time) int {

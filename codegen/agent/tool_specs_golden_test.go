@@ -3,7 +3,6 @@ package codegen_test
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
-	"path/filepath"
 	"testing"
 
 	codegen "github.com/CaliLuke/loom-mcp/v2/codegen/agent"
@@ -16,69 +15,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestToolSpecsDeterministicTypeRefs verifies that tool_specs types use
-// deterministic, fully-qualified references computed from Goa NameScope
-// (GoFullTypeRef/Name) with no pointer surgery or fallbacks.
-func TestToolSpecsDeterministicTypeRefs(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
-
-	design := func() {
-		goadsl.API("alpha", func() {})
-		// Define a user type at API scope so it can be referenced from service/attributes.
-		var Doc = goadsl.Type("Doc", func() {
-			goadsl.Attribute("id", goadsl.String, "ID")
-			goadsl.Attribute("title", goadsl.String, "Title")
-			goadsl.Required("id", "title")
-		})
-
-		goadsl.Service("alpha", func() {
-			Agent("scribe", "Doc helper", func() {
-				Use("summarize", func() {
-					Tool("summarize_doc", "Summarize a document", func() {
-						// Use the service user type directly as top-level args and result.
-						Args(Doc)
-						Return(Doc)
-					})
-				})
-			})
-		})
-	}
-	require.True(t, eval.Execute(design, nil), eval.Context.Error())
-	require.NoError(t, eval.RunDSL())
-
-	files, err := codegen.Generate("github.com/CaliLuke/loom-mcp/v2", []eval.Root{goaexpr.Root, agentsExpr.Root}, nil)
-	require.NoError(t, err)
-
-	var codecs string
-	for _, f := range files {
-		if filepath.ToSlash(f.Path) == filepath.ToSlash("gen/alpha/toolsets/summarize/codecs.go") {
-			codecs = testhelpers.FileContent(t, files, filepath.ToSlash("gen/alpha/toolsets/summarize/codecs.go"))
-			break
-		}
-	}
-	require.NotEmpty(t, codecs, "expected generated toolsets/summarize/codecs.go")
-	// The template source contains placeholders; concrete rendering is validated
-	// via specs_builder_internal_test. Here we simply assert we found the file.
-}
-
 // TestToolSchemasJSONEmitted verifies that tool_schemas.json is emitted for
 // agents and that its structure matches the documented format.
 func TestToolSchemasJSONEmitted(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("orchestrator", func() {})
@@ -108,14 +48,7 @@ func TestToolSchemasJSONEmitted(t *testing.T) {
 	files, err := codegen.Generate("example.com/assistant", []eval.Root{goaexpr.Root, agentsExpr.Root}, nil)
 	require.NoError(t, err)
 
-	var payload string
-	for _, f := range files {
-		if filepath.ToSlash(f.Path) == filepath.ToSlash("gen/orchestrator/agents/chat/specs/tool_schemas.json") {
-			payload = testhelpers.FileContent(t, files, filepath.ToSlash("gen/orchestrator/agents/chat/specs/tool_schemas.json"))
-			break
-		}
-	}
-	require.NotEmpty(t, payload, "expected generated tool_schemas.json")
+	payload := testhelpers.FileContent(t, files, "gen/orchestrator/agents/chat/specs/tool_schemas.json")
 
 	var doc struct {
 		Tools []struct {
@@ -153,14 +86,7 @@ func TestToolSchemasJSONEmitted(t *testing.T) {
 // target service package for method payload/result references in generator data
 // (used by executor-first registrations and transforms).
 func TestServiceToolsetCrossServiceBindTo(t *testing.T) {
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
+	testhelpers.SetupEvalRoots(t)
 
 	design := func() {
 		goadsl.API("multi", func() {})

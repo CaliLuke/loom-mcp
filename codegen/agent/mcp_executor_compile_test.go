@@ -53,8 +53,15 @@ func TestGeneratedAgentDesignsCompile(t *testing.T) {
 			},
 		},
 		{
-			name:     "registry-backed discovery",
-			generate: generateRegistryAgentDesign,
+			name:       "static provider contracts",
+			generate:   generateProviderDesign,
+			verify:     verifyStaticToolsets,
+			moduleTest: staticProviderRuntimeTest,
+		},
+		{
+			name:       "registry-backed discovery",
+			moduleTest: registryProviderRuntimeTest,
+			generate:   generateRegistryAgentDesign,
 			verify: func(t *testing.T, files []*gcodegen.File) {
 				specs := testhelpers.FileContent(t, files, "gen/assistant/toolsets/data_tools/specs.go")
 				require.Contains(t, specs, "type SchemaValidationErrors = tools.SchemaValidationErrors")
@@ -729,13 +736,7 @@ func generateProductionFiles(t *testing.T, roots []eval.Root, withMCP bool) []*g
 
 func setupCompileEvalRoots(t *testing.T, withMCP bool) {
 	t.Helper()
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-	agentsexpr.Root = &agentsexpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsexpr.Root))
+	testhelpers.SetupEvalRoots(t)
 	if withMCP {
 		mcpexpr.Root = mcpexpr.NewRoot()
 		require.NoError(t, eval.Register(mcpexpr.Root))

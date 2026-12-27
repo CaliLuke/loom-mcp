@@ -2,41 +2,15 @@ package runtime
 
 import (
 	"context"
-	"sync"
 	"testing"
 	"time"
 
-	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/engine"
 	engineinmem "github.com/CaliLuke/loom-mcp/v2/runtime/agent/engine/inmem"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/session"
 	sessioninmem "github.com/CaliLuke/loom-mcp/v2/runtime/agent/session/inmem"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/telemetry"
 	"github.com/stretchr/testify/require"
 )
-
-type recordingCancelerEngine struct {
-	engine.Engine
-
-	mu       sync.Mutex
-	canceled []string
-	err      error
-}
-
-func (e *recordingCancelerEngine) CancelByID(ctx context.Context, workflowID string) error {
-	_ = ctx
-	e.mu.Lock()
-	e.canceled = append(e.canceled, workflowID)
-	e.mu.Unlock()
-	return e.err
-}
-
-func (e *recordingCancelerEngine) snapshot() []string {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	out := make([]string, len(e.canceled))
-	copy(out, e.canceled)
-	return out
-}
 
 func TestDeleteSession_CancelsActiveRunsBestEffort(t *testing.T) {
 	t.Parallel()
@@ -71,7 +45,7 @@ func TestDeleteSession_CancelsActiveRunsBestEffort(t *testing.T) {
 		UpdatedAt: now,
 	}))
 
-	eng := &recordingCancelerEngine{Engine: engineinmem.New()}
+	eng := &recordingCancelByIDEngine{Engine: engineinmem.New()}
 	rt := New(
 		WithEngine(eng),
 		WithLogger(telemetry.NoopLogger{}),

@@ -5,6 +5,7 @@ import (
 
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
+
 	mcpruntime "github.com/CaliLuke/loom-mcp/v2/runtime/mcp"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/mcp/sdkclient"
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -56,8 +57,6 @@ func ToolHandler(config HandlerContext, call ToolCall) mcpsdk.ToolHandler {
 			arguments = req.Params.Arguments
 			inputResponses = req.Params.InputResponses
 			requestState = req.Params.RequestState
-		}
-		if req != nil && req.Params != nil {
 			ctx = mcpruntime.WithProgressToken(ctx, req.Params.GetProgressToken())
 		}
 		bind := requestBinder(ctx, requestSession(req), config, inputResponses, requestState, toolsCallMethod)

@@ -41,13 +41,6 @@ type (
 // explicit template root so ResultHintTemplate authors reference semantic data
 // via `.Result`, typed payloads via `.Args`, and runtime-owned bounds via
 // `.Bounds`.
-func formatResultPreview(toolName tools.Ident, result any, bounds *agent.Bounds) string {
-	return clampPreview(rthints.FormatResultHint(toolName, resultPreviewTemplateData{
-		Result: result,
-		Bounds: bounds,
-	}))
-}
-
 func (r *Runtime) formatResultPreview(ctx context.Context, toolName tools.Ident, payload rawjson.Message, result any, bounds *agent.Bounds) string {
 	return clampPreview(rthints.FormatResultHint(toolName, resultPreviewTemplateData{
 		Result: result,

@@ -163,8 +163,8 @@ func TestGenerateRealMCPToolsetAggregatorUsesPopulatedToolIdentifiers(t *testing
 	require.NotContains(t, agentSpecs, `calc_remote.Spec,`)
 }
 
-func TestBuildGeneratorData_AliasedMCPToolsetsUseDistinctConstNames(t *testing.T) {
-	roots := runDuplicateAliasedMCPDesign(t)
+func alphaConsumerAgent(t *testing.T, roots []eval.Root) *codegen.AgentData {
+	t.Helper()
 	data, err := codegen.BuildDataForTest("github.com/CaliLuke/loom-mcp/v2", roots)
 	require.NoError(t, err)
 
@@ -178,51 +178,32 @@ func TestBuildGeneratorData_AliasedMCPToolsetsUseDistinctConstNames(t *testing.T
 		break
 	}
 	require.NotNil(t, consumerAgent)
+	return consumerAgent
+}
+
+func TestBuildGeneratorData_AliasedMCPToolsetsUseDistinctConstNames(t *testing.T) {
+	roots := runDuplicateAliasedMCPDesign(t)
+	consumerAgent := alphaConsumerAgent(t, roots)
 	require.Len(t, consumerAgent.MCPToolsets, 2)
 	require.NotEqual(t, consumerAgent.MCPToolsets[0].ConstName, consumerAgent.MCPToolsets[1].ConstName)
 }
 
 func TestBuildGeneratorData_MCPToolsetConstNameDoesNotRepeatSuiteName(t *testing.T) {
 	roots := runDirectMCPUseDesign(t)
-	data, err := codegen.BuildDataForTest("github.com/CaliLuke/loom-mcp/v2", roots)
-	require.NoError(t, err)
-
-	var consumerAgent *codegen.AgentData
-	for _, svc := range data.Services {
-		if svc.Service.Name != alphaServiceName {
-			continue
-		}
-		require.Len(t, svc.Agents, 1)
-		consumerAgent = svc.Agents[0]
-		break
-	}
-	require.NotNil(t, consumerAgent)
+	consumerAgent := alphaConsumerAgent(t, roots)
 	require.Len(t, consumerAgent.MCPToolsets, 1)
 	require.Equal(t, "ScribeCalcServiceCoreSuiteToolsetID", consumerAgent.MCPToolsets[0].ConstName)
 }
 
 func TestBuildGeneratorData_MCPToolsetConstNamesStayDistinctAcrossProviderPartitions(t *testing.T) {
 	roots := runPartitionedMCPConstCollisionDesign(t)
-	data, err := codegen.BuildDataForTest("github.com/CaliLuke/loom-mcp/v2", roots)
-	require.NoError(t, err)
-
-	var consumerAgent *codegen.AgentData
-	for _, svc := range data.Services {
-		if svc.Service.Name != alphaServiceName {
-			continue
-		}
-		require.Len(t, svc.Agents, 1)
-		consumerAgent = svc.Agents[0]
-		break
-	}
-	require.NotNil(t, consumerAgent)
+	consumerAgent := alphaConsumerAgent(t, roots)
 	require.Len(t, consumerAgent.MCPToolsets, 2)
 	require.NotEqual(t, consumerAgent.MCPToolsets[0].ConstName, consumerAgent.MCPToolsets[1].ConstName)
 }
 
-func runAgentDesign(t *testing.T) []eval.Root {
+func setupAgentDesign(t *testing.T) {
 	t.Helper()
-
 	eval.Reset()
 	goaexpr.Root = new(goaexpr.RootExpr)
 	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
@@ -237,6 +218,12 @@ func runAgentDesign(t *testing.T) []eval.Root {
 
 	goaexpr.Root.API = goaexpr.NewAPIExpr("test", func() {})
 	goaexpr.Root.API.Servers = []*goaexpr.ServerExpr{goaexpr.Root.API.DefaultServer()}
+}
+
+func runAgentDesign(t *testing.T) []eval.Root {
+	t.Helper()
+
+	setupAgentDesign(t)
 
 	design := func() {
 		API("calc", func() {})
@@ -274,20 +261,7 @@ func runAgentDesign(t *testing.T) []eval.Root {
 func runAliasedMCPDesign(t *testing.T) []eval.Root {
 	t.Helper()
 
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	mcpexpr.Root = mcpexpr.NewRoot()
-
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-	require.NoError(t, eval.Register(mcpexpr.Root))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
-
-	goaexpr.Root.API = goaexpr.NewAPIExpr("test", func() {})
-	goaexpr.Root.API.Servers = []*goaexpr.ServerExpr{goaexpr.Root.API.DefaultServer()}
+	setupAgentDesign(t)
 
 	design := func() {
 		API("calc", func() {})
@@ -320,20 +294,7 @@ func runAliasedMCPDesign(t *testing.T) []eval.Root {
 func runDuplicateAliasedMCPDesign(t *testing.T) []eval.Root {
 	t.Helper()
 
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	mcpexpr.Root = mcpexpr.NewRoot()
-
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-	require.NoError(t, eval.Register(mcpexpr.Root))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
-
-	goaexpr.Root.API = goaexpr.NewAPIExpr("test", func() {})
-	goaexpr.Root.API.Servers = []*goaexpr.ServerExpr{goaexpr.Root.API.DefaultServer()}
+	setupAgentDesign(t)
 
 	design := func() {
 		API("calc", func() {})
@@ -368,20 +329,7 @@ func runDuplicateAliasedMCPDesign(t *testing.T) []eval.Root {
 func runDirectMCPUseDesign(t *testing.T) []eval.Root {
 	t.Helper()
 
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	mcpexpr.Root = mcpexpr.NewRoot()
-
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-	require.NoError(t, eval.Register(mcpexpr.Root))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
-
-	goaexpr.Root.API = goaexpr.NewAPIExpr("test", func() {})
-	goaexpr.Root.API.Servers = []*goaexpr.ServerExpr{goaexpr.Root.API.DefaultServer()}
+	setupAgentDesign(t)
 
 	design := func() {
 		API("calc", func() {})
@@ -414,20 +362,7 @@ func runDirectMCPUseDesign(t *testing.T) []eval.Root {
 func runPartitionedMCPConstCollisionDesign(t *testing.T) []eval.Root {
 	t.Helper()
 
-	eval.Reset()
-	goaexpr.Root = new(goaexpr.RootExpr)
-	goaexpr.GeneratedResultTypes = new(goaexpr.ResultTypesRoot)
-	mcpexpr.Root = mcpexpr.NewRoot()
-
-	require.NoError(t, eval.Register(goaexpr.Root))
-	require.NoError(t, eval.Register(goaexpr.GeneratedResultTypes))
-	require.NoError(t, eval.Register(mcpexpr.Root))
-
-	agentsExpr.Root = &agentsExpr.RootExpr{}
-	require.NoError(t, eval.Register(agentsExpr.Root))
-
-	goaexpr.Root.API = goaexpr.NewAPIExpr("test", func() {})
-	goaexpr.Root.API.Servers = []*goaexpr.ServerExpr{goaexpr.Root.API.DefaultServer()}
+	setupAgentDesign(t)
 
 	design := func() {
 		API("calc", func() {})

@@ -111,35 +111,6 @@ func findPromptByName(t *testing.T, prompts []*sdkmcp.Prompt, name string) *sdkm
 	return nil
 }
 
-func nestedMap(t *testing.T, m map[string]any, key string) map[string]any {
-	t.Helper()
-	value, ok := m[key].(map[string]any)
-	require.Truef(t, ok, "expected map at key %q, got %T", key, m[key])
-	return value
-}
-
-func nestedSlice(t *testing.T, m map[string]any, key string) []any {
-	t.Helper()
-	value, ok := m[key].([]any)
-	require.Truef(t, ok, "expected slice at key %q, got %T", key, m[key])
-	return value
-}
-
-func findMapByStringField(t *testing.T, values []any, field, want string) map[string]any {
-	t.Helper()
-	for _, value := range values {
-		entry, ok := value.(map[string]any)
-		if !ok {
-			continue
-		}
-		if got, _ := entry[field].(string); got == want {
-			return entry
-		}
-	}
-	t.Fatalf("entry with %s=%q not found", field, want)
-	return nil
-}
-
 func TestGeneratedSDKServerTrimsResourcePolicyHeaderNames(t *testing.T) {
 	t.Parallel()
 

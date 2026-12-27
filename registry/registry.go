@@ -170,7 +170,6 @@ func New(ctx context.Context, cfg Config) (*Registry, error) { //nolint:funlen,m
 		return nil, fmt.Errorf("join registry map: %w", err)
 	}
 
-	// Create stream manager.
 	streamManager := NewStreamManager(pulseClient, cfg.Redis)
 
 	// Build health tracker options. The registry map name passed to the
@@ -198,7 +197,6 @@ func New(ctx context.Context, cfg Config) (*Registry, error) { //nolint:funlen,m
 		return nil, errors.Join(fmt.Errorf("validate persisted toolset catalog: %w", err), closeErr)
 	}
 
-	// Create health tracker.
 	healthTracker, err := newHealthTracker(streamManager, catalog, cfg.Redis, registryMapName, healthOpts...)
 	if err != nil {
 		registryMap.Close()
@@ -208,7 +206,6 @@ func New(ctx context.Context, cfg Config) (*Registry, error) { //nolint:funlen,m
 	callAdmissions := newCallAdmissionStore(cfg.Redis, name)
 	callSettlement := newCallSettlementTracker(ctx, callAdmissions, cfg.Logger)
 
-	// Create the service.
 	service, err := newService(serviceOptions{
 		catalog:               catalog,
 		StreamManager:         streamManager,
@@ -294,14 +291,12 @@ func (r *Registry) Close(ctx context.Context) error {
 //	    log.Fatal(err)
 //	}
 func (r *Registry) Run(ctx context.Context, addr string, opts ...grpc.ServerOption) error {
-	// Create listener.
 	var lc net.ListenConfig
 	lis, err := lc.Listen(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", addr, err)
 	}
 
-	// Create gRPC server with the registry service.
 	grpcServer := grpc.NewServer(opts...)
 	endpoints := genregistry.NewEndpoints(r.service)
 	registrypb.RegisterRegistryServer(grpcServer, grpcserver.New(endpoints, nil))
@@ -313,11 +308,10 @@ func (r *Registry) runGRPCServer(ctx context.Context, grpcServer grpcServerLifec
 	// Set up signal handling for graceful shutdown.
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+	defer signal.Stop(sigCh)
 
-	// Channel to capture server errors.
 	errCh := make(chan error, 1)
 
-	// Start serving in a goroutine.
 	go func() {
 		errCh <- grpcServer.Serve(lis)
 	}()
@@ -325,8 +319,7 @@ func (r *Registry) runGRPCServer(ctx context.Context, grpcServer grpcServerLifec
 	// Wait for shutdown signal, context cancellation, or a server failure.
 	select {
 	case <-ctx.Done():
-	case sig := <-sigCh:
-		_ = sig // Signal received, proceed to shutdown.
+	case <-sigCh:
 	case serveErr := <-errCh:
 		return errors.Join(serveErr, r.closeRunResources())
 	}

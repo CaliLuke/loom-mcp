@@ -2,7 +2,6 @@ package runtime
 
 import (
 	"context"
-	"encoding/json/v2"
 	"fmt"
 	"strings"
 	"sync"
@@ -96,9 +95,9 @@ func NewSkillToolsetRegistration(cfg SkillToolsetConfig) ToolsetRegistration {
 			return exec.execute(ctx, call)
 		},
 		Specs: []tools.ToolSpec{
-			skillToolSpec(name, skillToolList, "List available skills."),
-			skillToolSpec(name, skillToolLoad, "Load a skill's SKILL.md instructions."),
-			skillToolSpec(name, skillToolLoadResource, "Load a supporting file from a skill directory."),
+			builtinToolSpec(name, skillToolList, "List available skills."),
+			builtinToolSpec(name, skillToolLoad, "Load a skill's SKILL.md instructions."),
+			builtinToolSpec(name, skillToolLoadResource, "Load a supporting file from a skill directory."),
 		},
 	}
 }
@@ -141,13 +140,13 @@ func (e *skillToolExecutor) execute(ctx context.Context, call *planner.ToolReque
 		return e.executeListSkills(ctx, call)
 	case skillToolLoad:
 		var payload loadSkillPayload
-		if err := decodeSkillPayload(call, &payload); err != nil {
+		if err := decodeBuiltinPayload(call, &payload); err != nil {
 			return nil, err
 		}
 		return e.executeLoadSkill(ctx, call, payload.Skill, "SKILL.md")
 	case skillToolLoadResource:
 		var payload loadSkillResourcePayload
-		if err := decodeSkillPayload(call, &payload); err != nil {
+		if err := decodeBuiltinPayload(call, &payload); err != nil {
 			return nil, err
 		}
 		return e.executeLoadSkill(ctx, call, payload.Skill, payload.Path)
@@ -217,24 +216,6 @@ func (e *skillToolExecutor) cached(uri string) *mcpskills.Content {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	return e.cache[uri]
-}
-
-func decodeSkillPayload(call *planner.ToolRequest, out any) error {
-	if len(call.Payload) == 0 {
-		return nil
-	}
-	return json.Unmarshal(call.Payload.RawMessage(), out)
-}
-
-func skillToolSpec(toolset, tool, description string) tools.ToolSpec {
-	id := tools.Ident(toolset + "." + tool)
-	return tools.ToolSpec{
-		Name:        id,
-		Toolset:     toolset,
-		Description: description,
-		Payload:     tools.TypeSpec{Codec: tools.AnyJSONCodec},
-		Result:      tools.TypeSpec{Codec: tools.AnyJSONCodec},
-	}
 }
 
 func skillSourcesFromRoots(roots []string) []mcpskills.Source {

@@ -12,6 +12,8 @@ import (
 	"math"
 	"net/http"
 
+	"github.com/CaliLuke/loom-mcp/v2/internal/modeltext"
+
 	"cloud.google.com/go/auth"
 	"google.golang.org/genai"
 
@@ -236,7 +238,7 @@ func (c *Client) CountTokens(ctx context.Context, req *model.Request) (model.Tok
 		return model.TokenCount{}, errors.New("gemini: models client does not support count_tokens")
 	}
 	countReq := *req
-	countReq.Messages = geminiMessagesWithoutThinking(req.Messages)
+	countReq.Messages = modeltext.WithoutThinking(req.Messages)
 	modelID, contents, config, err := c.buildRequest(&countReq)
 	if err != nil {
 		return model.TokenCount{}, err
@@ -457,29 +459,6 @@ func encodeMessages(msgs []*model.Message) ([]*genai.Content, *genai.Content, er
 		systemInstruction = genai.NewContentFromParts(systemParts, genai.RoleUser)
 	}
 	return contents, systemInstruction, nil
-}
-
-func geminiMessagesWithoutThinking(msgs []*model.Message) []*model.Message {
-	out := make([]*model.Message, 0, len(msgs))
-	for _, msg := range msgs {
-		if msg == nil {
-			continue
-		}
-		parts := make([]model.Part, 0, len(msg.Parts))
-		for _, part := range msg.Parts {
-			if _, ok := part.(model.ThinkingPart); ok {
-				continue
-			}
-			parts = append(parts, part)
-		}
-		if len(parts) == 0 {
-			continue
-		}
-		copied := *msg
-		copied.Parts = parts
-		out = append(out, &copied)
-	}
-	return out
 }
 
 func encodeSystemParts(parts []model.Part) ([]*genai.Part, error) {

@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/CaliLuke/loom-mcp/v2/internal/modeltext"
+
 	"github.com/CaliLuke/loom-mcp/v2/agenttest"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/callrecord"
 	"github.com/CaliLuke/loom-mcp/v2/runtime/agent/compaction"
@@ -262,5 +264,5 @@ func putFixture(t *testing.T, rec *runrecord.RunRecord, text string) runstore.Ha
 
 func TestRecordedResponseTextMatchesProduction(t *testing.T) {
 	response := &model.Response{Content: []model.Message{{Role: model.ConversationRoleAssistant, Parts: []model.Part{model.TextPart{Text: "one"}, model.TextPart{Text: "two"}}}, {Role: model.ConversationRoleAssistant, Parts: []model.Part{model.TextPart{Text: "three"}}}}}
-	assert.Equal(t, "one\ntwo\nthree", responseText(response))
+	assert.Equal(t, "one\ntwo\nthree", modeltext.SummaryText(response))
 }

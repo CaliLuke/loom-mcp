@@ -14,7 +14,6 @@ import (
 )
 
 // TestNewProtocolExprBuilderBase verifies that a new builder is properly initialized.
-// **Validates: Requirements 10.1**
 func TestNewProtocolExprBuilderBase(t *testing.T) {
 	builder := NewProtocolExprBuilderBase()
 
@@ -29,8 +28,6 @@ func TestNewProtocolExprBuilderBase(t *testing.T) {
 	}
 }
 
-// TestGetOrCreateType verifies the GetOrCreateType method.
-// **Validates: Requirements 10.1**
 func TestGetOrCreateType(t *testing.T) {
 	t.Run("creates new type when not exists", func(t *testing.T) {
 		builder := NewProtocolExprBuilderBase()
@@ -98,8 +95,6 @@ func TestGetOrCreateType(t *testing.T) {
 	})
 }
 
-// TestUserTypeAttr verifies the UserTypeAttr method.
-// **Validates: Requirements 10.1**
 func TestUserTypeAttr(t *testing.T) {
 	builder := NewProtocolExprBuilderBase()
 
@@ -120,8 +115,6 @@ func TestUserTypeAttr(t *testing.T) {
 	}
 }
 
-// TestCollectUserTypes verifies the CollectUserTypes method.
-// **Validates: Requirements 10.1**
 func TestCollectUserTypes(t *testing.T) {
 	t.Run("returns empty slice for empty builder", func(t *testing.T) {
 		builder := NewProtocolExprBuilderBase()
@@ -182,8 +175,6 @@ func TestCollectUserTypes(t *testing.T) {
 	})
 }
 
-// TestTypes verifies the Types accessor method.
-// **Validates: Requirements 10.1**
 func TestTypes(t *testing.T) {
 	builder := NewProtocolExprBuilderBase()
 
@@ -204,7 +195,6 @@ func TestTypes(t *testing.T) {
 	}
 }
 
-// TestPrepareAndValidate verifies the PrepareAndValidate method.
 // Note: Full integration testing of PrepareAndValidate is done through the
 // MCP expression builders which construct complete root expressions.
 // These unit tests focus on the method's contract: restoring global state.

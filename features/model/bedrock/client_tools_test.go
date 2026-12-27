@@ -225,12 +225,12 @@ func TestInferenceConfig_OmitsTemperatureForOpus47(t *testing.T) {
 		temp:   0.7,
 	}
 
-	opus := client.inferenceConfig("us.anthropic.claude-opus-4-7-v1:0", 0, 0)
+	opus := client.inferenceConfigWithContext(t.Context(), "us.anthropic.claude-opus-4-7-v1:0", 0, 0)
 	require.NotNil(t, opus)
 	require.NotNil(t, opus.MaxTokens)
 	require.Nil(t, opus.Temperature)
 
-	sonnet := client.inferenceConfig("us.anthropic.claude-sonnet-4-20250514-v1:0", 0, 0)
+	sonnet := client.inferenceConfigWithContext(t.Context(), "us.anthropic.claude-sonnet-4-20250514-v1:0", 0, 0)
 	require.NotNil(t, sonnet)
 	require.NotNil(t, sonnet.MaxTokens)
 	require.NotNil(t, sonnet.Temperature)
@@ -252,7 +252,7 @@ func TestInferenceConfig_OmitsTemperatureForClaudeNewerGenerations(t *testing.T)
 	}
 	for _, modelID := range cases {
 		t.Run(modelID, func(t *testing.T) {
-			cfg := client.inferenceConfig(modelID, 0, 0)
+			cfg := client.inferenceConfigWithContext(t.Context(), modelID, 0, 0)
 			require.NotNil(t, cfg)
 			require.Nil(t, cfg.Temperature)
 		})

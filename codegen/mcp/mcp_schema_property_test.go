@@ -13,48 +13,39 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func schemaRoundTrips(attr *expr.AttributeExpr) bool {
+	jsonStr, err := shared.ToJSONSchema(attr)
+	if err != nil {
+		return false
+	}
+
+	var first, second map[string]any
+	if err := json.Unmarshal([]byte(jsonStr), &first); err != nil {
+		return false
+	}
+
+	reserializedBytes, err := json.Marshal(first)
+	if err != nil {
+		return false
+	}
+
+	if err := json.Unmarshal(reserializedBytes, &second); err != nil {
+		return false
+	}
+
+	return reflect.DeepEqual(first, second)
+}
+
 // TestToolSchemaRoundTripProperty verifies Property 1: Tool Schema Round-Trip Consistency.
-// **Feature: mcp-registry, Property 1: Tool Schema Round-Trip Consistency**
 // *For any* valid MCP tool schema, serializing to JSON then deserializing back
 // SHALL produce an equivalent schema.
-// **Validates: Requirements 9.3**
 func TestToolSchemaRoundTripProperty(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("tool schema round-trip preserves structure", prop.ForAll(
-		func(attr *expr.AttributeExpr) bool {
-			// Serialize to JSON
-			jsonStr, err := shared.ToJSONSchema(attr)
-			if err != nil {
-				return false
-			}
-
-			// Deserialize back
-			var parsed map[string]any
-			if err := json.Unmarshal([]byte(jsonStr), &parsed); err != nil {
-				return false
-			}
-
-			// Serialize again
-			reserializedBytes, err := json.Marshal(parsed)
-			if err != nil {
-				return false
-			}
-
-			// Parse both for comparison
-			var original, reserialized map[string]any
-			if err := json.Unmarshal([]byte(jsonStr), &original); err != nil {
-				return false
-			}
-			if err := json.Unmarshal(reserializedBytes, &reserialized); err != nil {
-				return false
-			}
-
-			// Compare the two maps - they should be identical
-			return reflect.DeepEqual(original, reserialized)
-		},
+		schemaRoundTrips,
 		genAttributeExpr(),
 	))
 
@@ -62,36 +53,13 @@ func TestToolSchemaRoundTripProperty(t *testing.T) {
 }
 
 // TestToolSchemaRoundTripWithValidations tests round-trip with validation constraints.
-// **Feature: mcp-registry, Property 1: Tool Schema Round-Trip Consistency**
-// **Validates: Requirements 9.3**
 func TestToolSchemaRoundTripWithValidations(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("schema with validations round-trips correctly", prop.ForAll(
-		func(attr *expr.AttributeExpr) bool {
-			jsonStr, err := shared.ToJSONSchema(attr)
-			if err != nil {
-				return false
-			}
-
-			var first, second map[string]any
-			if err := json.Unmarshal([]byte(jsonStr), &first); err != nil {
-				return false
-			}
-
-			reserializedBytes, err := json.Marshal(first)
-			if err != nil {
-				return false
-			}
-
-			if err := json.Unmarshal(reserializedBytes, &second); err != nil {
-				return false
-			}
-
-			return reflect.DeepEqual(first, second)
-		},
+		schemaRoundTrips,
 		genAttributeWithValidation(),
 	))
 
@@ -99,36 +67,13 @@ func TestToolSchemaRoundTripWithValidations(t *testing.T) {
 }
 
 // TestToolSchemaRoundTripNestedObjects tests round-trip with nested object structures.
-// **Feature: mcp-registry, Property 1: Tool Schema Round-Trip Consistency**
-// **Validates: Requirements 9.3**
 func TestToolSchemaRoundTripNestedObjects(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("nested object schema round-trips correctly", prop.ForAll(
-		func(attr *expr.AttributeExpr) bool {
-			jsonStr, err := shared.ToJSONSchema(attr)
-			if err != nil {
-				return false
-			}
-
-			var first, second map[string]any
-			if err := json.Unmarshal([]byte(jsonStr), &first); err != nil {
-				return false
-			}
-
-			reserializedBytes, err := json.Marshal(first)
-			if err != nil {
-				return false
-			}
-
-			if err := json.Unmarshal(reserializedBytes, &second); err != nil {
-				return false
-			}
-
-			return reflect.DeepEqual(first, second)
-		},
+		schemaRoundTrips,
 		genNestedObjectAttr(),
 	))
 
@@ -363,36 +308,13 @@ func genNestedObjectAttr() gopter.Gen {
 }
 
 // TestToolSchemaRoundTripWithEnums tests round-trip with enum values.
-// **Feature: mcp-registry, Property 1: Tool Schema Round-Trip Consistency**
-// **Validates: Requirements 9.3**
 func TestToolSchemaRoundTripWithEnums(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("schema with enums round-trips correctly", prop.ForAll(
-		func(attr *expr.AttributeExpr) bool {
-			jsonStr, err := shared.ToJSONSchema(attr)
-			if err != nil {
-				return false
-			}
-
-			var first, second map[string]any
-			if err := json.Unmarshal([]byte(jsonStr), &first); err != nil {
-				return false
-			}
-
-			reserializedBytes, err := json.Marshal(first)
-			if err != nil {
-				return false
-			}
-
-			if err := json.Unmarshal(reserializedBytes, &second); err != nil {
-				return false
-			}
-
-			return reflect.DeepEqual(first, second)
-		},
+		schemaRoundTrips,
 		genEnumAttr(),
 	))
 
@@ -400,36 +322,13 @@ func TestToolSchemaRoundTripWithEnums(t *testing.T) {
 }
 
 // TestToolSchemaRoundTripWithUserTypes tests round-trip with user-defined types.
-// **Feature: mcp-registry, Property 1: Tool Schema Round-Trip Consistency**
-// **Validates: Requirements 9.3**
 func TestToolSchemaRoundTripWithUserTypes(t *testing.T) {
 	parameters := gopter.DefaultTestParameters()
 	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("schema with user types round-trips correctly", prop.ForAll(
-		func(attr *expr.AttributeExpr) bool {
-			jsonStr, err := shared.ToJSONSchema(attr)
-			if err != nil {
-				return false
-			}
-
-			var first, second map[string]any
-			if err := json.Unmarshal([]byte(jsonStr), &first); err != nil {
-				return false
-			}
-
-			reserializedBytes, err := json.Marshal(first)
-			if err != nil {
-				return false
-			}
-
-			if err := json.Unmarshal(reserializedBytes, &second); err != nil {
-				return false
-			}
-
-			return reflect.DeepEqual(first, second)
-		},
+		schemaRoundTrips,
 		genUserTypeAttr(),
 	))
 

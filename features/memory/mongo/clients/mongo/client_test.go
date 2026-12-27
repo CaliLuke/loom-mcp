@@ -501,19 +501,8 @@ func cloneEventDocs(src []eventDocument) []eventDocument {
 	}
 	dst := make([]eventDocument, len(src))
 	for i, evt := range src {
-		evt.Labels = cloneStringMap(evt.Labels)
+		evt.Labels = cloneLabels(evt.Labels)
 		dst[i] = evt
-	}
-	return dst
-}
-
-func cloneStringMap(src map[string]string) map[string]string {
-	if len(src) == 0 {
-		return nil
-	}
-	dst := make(map[string]string, len(src))
-	for k, v := range src {
-		dst[k] = v
 	}
 	return dst
 }

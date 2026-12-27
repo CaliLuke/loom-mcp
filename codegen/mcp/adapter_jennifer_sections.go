@@ -33,7 +33,7 @@ func emitResourceStreamBridges(stmt *jen.Statement, data *AdapterData) {
 			continue
 		}
 		typeName := resourceStreamBridgeTypeName(resource)
-		eventType := rawExpr(resource.StreamEventType)
+		eventType := jen.Op(resource.StreamEventType)
 		stmt.Type().Id(typeName).Struct(
 			jen.Id("adapter").Op("*").Id("MCPAdapter"),
 			jen.Id("uri").String(),
@@ -155,7 +155,7 @@ func resourceOperationHandler(resource *ResourceAdapter) jen.Code {
 					jen.Lit("Content-Type"): jen.Index().String().Values(jen.Lit("application/json")),
 				}),
 			})
-			g.Var().Id("payload").Add(rawExpr(resource.PayloadType))
+			g.Var().Id("payload").Add(jen.Op(resource.PayloadType))
 			g.If(jen.Id("err").Op(":=").Id("goahttp").Dot("RequestDecoder").Call(jen.Id("httpRequest")).Dot("Decode").Call(jen.Op("&").Id("payload")), jen.Id("err").Op("!=").Nil()).Block(
 				jen.Return(jen.Nil(), jen.Id("sdkbridge").Dot("InvalidClientInput").Call(jen.Id("loom").Dot("PermanentError").Call(jen.Lit("invalid_params"), jen.Lit("Invalid resource request.")))),
 			)

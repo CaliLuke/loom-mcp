@@ -18,8 +18,7 @@ type recordingCancelByIDEngine struct {
 	err      error
 }
 
-func (e *recordingCancelByIDEngine) CancelByID(ctx context.Context, workflowID string) error {
-	_ = ctx
+func (e *recordingCancelByIDEngine) CancelByID(_ context.Context, workflowID string) error {
 	e.mu.Lock()
 	e.canceled = append(e.canceled, workflowID)
 	e.mu.Unlock()
