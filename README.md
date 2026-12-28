@@ -39,7 +39,7 @@ the same endpoint must share that key. There is no v1 compatibility shim.
 
 This repo currently targets:
 
-- `github.com/CaliLuke/loom v1.15.0-alpha.3` (prerelease)
+- `github.com/CaliLuke/loom v1.15.0-alpha.4` (prerelease)
 - `github.com/modelcontextprotocol/go-sdk v1.9.1`
 - Go `1.27.5` or later
 
@@ -54,7 +54,7 @@ update the SDK requirements across the repository.
 The standard CLI for generation is:
 
 ```bash
-go install github.com/CaliLuke/loom/cmd/loom@v1.15.0-alpha.3
+go install github.com/CaliLuke/loom/cmd/loom@v1.15.0-alpha.4
 ```
 
 ## Working in this repo

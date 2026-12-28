@@ -31,7 +31,7 @@ func TestLoomGen_GoSDKConformance(t *testing.T) {
 go 1.27.5
 
 require (
-	github.com/CaliLuke/loom v1.15.0-alpha.3
+	github.com/CaliLuke/loom v1.15.0-alpha.4
 	github.com/CaliLuke/loom-mcp/v2 v2.0.0
 )
 

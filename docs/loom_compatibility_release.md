@@ -175,11 +175,12 @@ introducing another implementation. Resolve the source that consumers see with
    standalone example in the receiving project's terms. A possible extension
    needs a general use case and separate authorization for upstream development.
 
-### Reuse baseline for v1.15.0-alpha.3
+### Reuse baseline for v1.15.0-alpha.4
 
-The new OpenAPI example filter lives in Loom's internal schema generator.
-Keep using the public `ValueContext` for tool examples. OpenAPI suppression
-and omission of injected tool arguments serve different contracts.
+Loom's numeric enum comparison for imported OpenAPI examples and map key
+formatting for CLI examples are internal to those paths. Keep using the public
+`ValueContext` for MCP tool examples. The tool generator still owns the
+decision to omit injected arguments from the advertised schema.
 
 - [Tool examples](../codegen/agent/specs_examples.go) use Loom's
   `ValueContext` for selection, synthesis, resolution and JSON projection.

@@ -11,7 +11,7 @@ Dependency baseline as of 2026-12-15
 | --- | --- |
 | Go | 1.27.5 |
 | Selvedge | v0.9.0 |
-| Loom | v1.15.0-alpha.3 |
+| Loom | v1.15.0-alpha.4 |
 | MCP Go SDK | v1.9.1 |
 | MongoDB server / Go driver | 9.0.9-resolute / v2.11.0 |
 | Redis server / Go client | 8.12.2 / github.com/redis/go-redis/v9 v9.24.1 |
@@ -78,6 +78,15 @@ for the startup refusal observed with 9.0.2 on the hosted Docker runner.
 
 Staticcheck v0.8.2 is built with the stable `golang.org/x/tools v0.54.0` importer
 for Go 1.27.5 export-data support. `make tools` verifies both versions.
+
+## Loom v1.15.0-alpha.4 adoption
+
+[Loom v1.15.0-alpha.4](https://github.com/CaliLuke/loom/releases/tag/v1.15.0-alpha.4)
+preserves numeric map keys in CLI examples and distinguishes adjacent large
+integers when checking OpenAPI examples against enums. Use the matching CLI
+to regenerate affected examples. If you submit URL-encoded forms to an
+integer-keyed map, send one spelling per key. A request containing both
+`1` and `01` now fails decoding.
 
 ## Loom v1.15.0-alpha.3 adoption
 

@@ -3,7 +3,7 @@ module example.com/sdkbridgeconsumer
 go 1.27.5
 
 require (
-	github.com/CaliLuke/loom v1.15.0-alpha.3
+	github.com/CaliLuke/loom v1.15.0-alpha.4
 	github.com/CaliLuke/loom-mcp/v2 v2.0.1
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/sahilm/fuzzy v0.1.3
