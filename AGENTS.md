@@ -26,6 +26,13 @@
 - Resolve contract blockers and diff regressions. Treat all other review suggestions as follow-up work.
 - After a correction, freeze the diff and get one new review. Do not change the diff after a clean review.
 - Prefer less code, strong contracts, and fail-fast behavior over defensive fallbacks.
+- **Avoid unnecessary backward compatibility.** Add or keep a legacy API,
+  alias, fallback, or version branch only when a supported contract or a
+  verified consumer requires it. State what depends on it and when it can
+  be removed. An old test alone is insufficient evidence.
+- When replacing behavior, remove obsolete paths and tests that cover only
+  those paths. Preserve tests for supported contracts, including generated
+  consumers. Document any required regeneration or migration.
 - Use the repo-local skill at `.agents/skills/loom-mcp/SKILL.md` for framework-specific guidance.
 
 ## Go Style
